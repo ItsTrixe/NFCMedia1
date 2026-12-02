@@ -17,15 +17,15 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // =========================================================================
-// VÅBEN, SPILLERFARVER & SPAWNS
+// SPILLERFARVER, SPAWNS & VÅBEN MED REALISTISK RÆKKEVIDDE (DAMAGE FALLOFF)
 // =========================================================================
 const PLAYER_COLORS = [
-  { hex: 0x3b82f6, css: "#3b82f6" }, // Blå
-  { hex: 0xef4444, css: "#ef4444" }, // Rød
-  { hex: 0x22c55e, css: "#22c55e" }, // Grøn
-  { hex: 0xfacc15, css: "#facc15" }, // Gul
-  { hex: 0xa855f7, css: "#a855f7" }, // Lilla
-  { hex: 0xf97316, css: "#f97316" }  // Orange
+  { hex: 0x3b82f6, css: "#3b82f6" },
+  { hex: 0xef4444, css: "#ef4444" },
+  { hex: 0x22c55e, css: "#22c55e" },
+  { hex: 0xfacc15, css: "#facc15" },
+  { hex: 0xa855f7, css: "#a855f7" },
+  { hex: 0xf97316, css: "#f97316" }
 ];
 
 const SPAWN_POINTS = [
@@ -34,16 +34,18 @@ const SPAWN_POINTS = [
   { x: -28, z:  28, yaw: -Math.PI * 0.25 },
   { x:  28, z: -28, yaw:  Math.PI * 0.75 },
   { x:   0, z: -30, yaw:  Math.PI },
-  { x:   0, z:  30, yaw:  0 },
-  { x: -30, z:   0, yaw: -Math.PI * 0.5 },
-  { x:  30, z:   0, yaw:  Math.PI * 0.5 }
+  { x:   0, z:  30, yaw:  0 }
 ];
 
+// effectiveRange = fuld skade op til denne afstand (i meter)
+// maxRange = 0 skade ud over denne afstand!
 const WEAPONS = {
   RIFLE: {
     name: "ASSAULT RIFLE",
-    damage: 20,
-    headshotMult: 1.8,
+    damage: 22,
+    headshotMult: 1.75,
+    effectiveRange: 22,
+    maxRange: 48,
     fireRate: 185,
     auto: true,
     pellets: 1,
@@ -53,19 +55,23 @@ const WEAPONS = {
   },
   SMG: {
     name: "VECTOR SMG",
-    damage: 13,
+    damage: 14,
     headshotMult: 1.5,
-    fireRate: 78, // Hurtig fuldautomatisk ild!
+    effectiveRange: 12,
+    maxRange: 26, // Skader IKKE på lang afstand!
+    fireRate: 78,
     auto: true,
     pellets: 1,
-    spread: 0.022,
+    spread: 0.024,
     recoil: 0.045,
     color: 0x38bdf8
   },
   SHOTGUN: {
     name: "HEAVY SHOTGUN",
-    damage: 16,
-    headshotMult: 1.4,
+    damage: 16, // pr. hagl (6 hagl = op til 96 på klos hold)
+    headshotMult: 1.35,
+    effectiveRange: 7,
+    maxRange: 17, // Kun dødelig på tæt hold!
     fireRate: 750,
     auto: false,
     pellets: 6,
@@ -75,8 +81,10 @@ const WEAPONS = {
   },
   SNIPER: {
     name: "RAIL SNIPER",
-    damage: 80,
+    damage: 85,
     headshotMult: 2.0,
+    effectiveRange: 85,
+    maxRange: 110, // Dødelig på tværs af hele mappet
     fireRate: 1050,
     auto: false,
     pellets: 1,
@@ -86,9 +94,17 @@ const WEAPONS = {
   }
 };
 
-// 6 spawn-spots til våbenkasser på det store map (maks 3 ad gangen!)
+const MAP_LIST = ["CYBER", "DESERT", "ARCTIC", "VOLCANO", "FOREST"];
+const MAP_NAMES = {
+  CYBER: "🏙️ CYBER ARENA",
+  DESERT: "🏜️ ØRKEN TEMPEL",
+  ARCTIC: "❄️ ARKTISK BASE",
+  VOLCANO: "🌋 MAGMA VULKAN",
+  FOREST: "🌲 SKOV-BUNKER"
+};
+
 const DROP_SPOTS = [
-  { id: "spot0", x:   0, y: 3.1, z:   0 }, // Toppen af midterbroen!
+  { id: "spot0", x:   0, y: 3.1, z:   0 },
   { id: "spot1", x: -16, y: 1.2, z:  16 },
   { id: "spot2", x:  16, y: 1.2, z: -16 },
   { id: "spot3", x: -16, y: 1.2, z: -16 },
@@ -97,7 +113,7 @@ const DROP_SPOTS = [
 ];
 
 // =========================================================================
-// LYDEFFEKTER
+// FORBEDREDE LYDEFFEKTER (Med hvid støj + filtre)
 // =========================================================================
 let audioCtx = null;
 function getAudio() {
@@ -106,84 +122,143 @@ function getAudio() {
   return audioCtx;
 }
 
+function playNoiseBurst(duration, filterFreq, filterType, volume) {
+  const ctx = getAudio();
+  const bufferSize = ctx.sampleRate * duration;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(volume, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start();
+}
+
 const SFX = {
   shoot(type = "RIFLE") {
     const ctx = getAudio();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = type === "SNIPER" ? "sawtooth" : (type === "SHOTGUN" ? "square" : "triangle");
-    const startFreq = type === "SNIPER" ? 920 : (type === "SHOTGUN" ? 230 : (type === "SMG" ? 640 : 460));
-    const dur = type === "SMG" ? 0.07 : 0.13;
-    osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + dur);
-    gain.gain.setValueAtTime(type === "SMG" ? 0.13 : 0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + dur);
+
+    if (type === "SHOTGUN") {
+      playNoiseBurst(0.24, 650, "lowpass", 0.32);
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.28, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.22);
+    } else if (type === "SNIPER") {
+      playNoiseBurst(0.28, 1800, "bandpass", 0.28);
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(980, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.26);
+      gain.gain.setValueAtTime(0.26, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.26);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.26);
+    } else if (type === "SMG") {
+      playNoiseBurst(0.06, 2200, "bandpass", 0.14);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.06);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.06);
+    } else {
+      playNoiseBurst(0.11, 1400, "bandpass", 0.18);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(380, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + 0.11);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.11);
+    }
   },
   hit() {
     const ctx = getAudio();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(1250, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.055);
-    gain.gain.setValueAtTime(0.2, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.055);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.055);
+    osc.frequency.setValueAtTime(1400, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(2100, ctx.currentTime + 0.05);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.05);
   },
   pickup() {
     const ctx = getAudio();
-    [440, 660, 880].forEach((f, i) => {
+    [523, 659, 880].forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sine";
+      osc.type = "triangle";
       osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.055);
-      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.055 + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.16, ctx.currentTime + i * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.055 + 0.13);
+      osc.connect(gain); gain.connect(ctx.destination);
       osc.start(ctx.currentTime + i * 0.055);
-      osc.stop(ctx.currentTime + i * 0.055 + 0.12);
+      osc.stop(ctx.currentTime + i * 0.055 + 0.13);
     });
   },
   explosion() {
+    playNoiseBurst(0.55, 320, "lowpass", 0.45);
     const ctx = getAudio();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(140, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(28, ctx.currentTime + 0.45);
+    osc.frequency.setValueAtTime(110, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(22, ctx.currentTime + 0.5);
     gain.gain.setValueAtTime(0.35, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.5);
   },
   hurt() {
     const ctx = getAudio();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(150, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.16);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(140, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.16);
     gain.gain.setValueAtTime(0.24, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.16);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.16);
+  },
+  win() {
+    const ctx = getAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.1);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.1 + 0.35);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.1);
+      osc.stop(ctx.currentTime + i * 0.1 + 0.35);
+    });
   }
 };
 
 // =========================================================================
-// MULTIPLAYER LOBBY LOGIK (OP TIL 6 SPILLERE)
+// LOBBY & MAP-VALG LOGIK
 // =========================================================================
 let targetKills = 10;
 let currentRoom = null;
@@ -193,12 +268,20 @@ let myName = "";
 let myColorIdx = 0;
 let roomCache = null;
 let gameStarted = false;
+let loadedMapKey = null;
+let playedWinSound = false;
 
 const lobbyScreen   = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
 const gameContainer = document.getElementById("game-container");
 const mainHeader    = document.getElementById("main-header");
 const errorMsg      = document.getElementById("lobby-error");
+
+function resolveMapChoice(choice, excludeMap = null) {
+  if (choice !== "RANDOM" && MAP_LIST.includes(choice)) return choice;
+  const pool = excludeMap ? MAP_LIST.filter(m => m !== excludeMap) : MAP_LIST;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 
 function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -211,6 +294,9 @@ document.getElementById("create-btn").addEventListener("click", async () => {
   try { getAudio(); } catch (e) {}
   myName = document.getElementById("player-name").value.trim() || "Spiller 1";
   targetKills = Number(document.getElementById("setting-kills").value) || 10;
+  const mapChoice = document.getElementById("setting-map").value;
+  const chosenMap = resolveMapChoice(mapChoice);
+
   const code = generateRoomCode();
   currentRoom = code;
   isHost = true;
@@ -223,6 +309,8 @@ document.getElementById("create-btn").addEventListener("click", async () => {
     status: "waiting",
     hostId: myId,
     targetKills: targetKills,
+    currentMap: chosenMap,
+    roundNum: 1,
     players: {
       [myId]: {
         name: myName,
@@ -239,7 +327,8 @@ document.getElementById("create-btn").addEventListener("click", async () => {
   onDisconnect(playerRef).remove();
 
   document.getElementById("display-room-code").textContent = code;
-  document.getElementById("waiting-rules-info").textContent = `Free-For-All · Først til ${targetKills} kills`;
+  const mapLabel = mapChoice === "RANDOM" ? "🎲 Random Map" : MAP_NAMES[chosenMap];
+  document.getElementById("waiting-rules-info").textContent = `${mapLabel} · Først til ${targetKills} kills`;
   lobbyScreen.classList.add("hidden");
   waitingScreen.classList.remove("hidden");
   listenToArena(code);
@@ -270,7 +359,7 @@ document.getElementById("join-btn").addEventListener("click", async () => {
 
   const data = snap.val();
   if (data.status === "finished") {
-    errorMsg.textContent = "Denne kamp er allerede afsluttet.";
+    errorMsg.textContent = "Kampen er netop sluttet. Opret en ny lobby.";
     return;
   }
 
@@ -299,7 +388,7 @@ document.getElementById("join-btn").addEventListener("click", async () => {
   onDisconnect(playerRef).remove();
 
   document.getElementById("display-room-code").textContent = code;
-  document.getElementById("waiting-rules-info").textContent = `Free-For-All · Først til ${targetKills} kills`;
+  document.getElementById("waiting-rules-info").textContent = `Map: ${MAP_NAMES[data.currentMap] || "Arena"} · Først til ${targetKills} kills`;
   lobbyScreen.classList.add("hidden");
   waitingScreen.classList.remove("hidden");
   listenToArena(code);
@@ -312,15 +401,48 @@ document.getElementById("host-start-btn").addEventListener("click", async () => 
   });
 });
 
+// Host vælger næste map på slutskærmen for at spille videre
+document.querySelectorAll(".map-vote-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!isHost || !roomCache) return;
+    const choice = btn.dataset.map;
+    const nextMap = resolveMapChoice(choice, roomCache.currentMap);
+    const nextRound = (roomCache.roundNum || 1) + 1;
+
+    const updates = {
+      status: "playing",
+      currentMap: nextMap,
+      roundNum: nextRound,
+      winnerId: null,
+      lastKillMsg: "",
+      drops: {}
+    };
+
+    const pIds = Object.keys(roomCache.players || {});
+    pIds.forEach((pid, idx) => {
+      const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+      updates[`players/${pid}/kills`] = 0;
+      updates[`players/${pid}/hp`] = 100;
+      updates[`players/${pid}/x`] = sp.x;
+      updates[`players/${pid}/y`] = EYE_HEIGHT;
+      updates[`players/${pid}/z`] = sp.z;
+      updates[`players/${pid}/ry`] = sp.yaw;
+    });
+
+    await update(ref(db, "shooter_rooms/" + currentRoom), updates);
+  });
+});
+
 // =========================================================================
-// 3D VERDEN: STORT DETALJERET MAP (72x72) + FLERE SPILLERE + VÅBENMODELS
+// 3D ENGINE & 5 FORSKELLIGE MAPS
 // =========================================================================
-let scene, camera, renderer;
+let scene, camera, renderer, mapGroup;
 let gunGroup, muzzleFlashMesh;
 const gunModels = {};
-const remotePlayers = {}; // { playerId: { mesh, targetPos, targetRotY } }
+const remotePlayers = {};
 
-const colliders = [];
+let colliders = [];
+let solidMeshes = []; // Bruges til at stoppe skud mod vægge/kasser!
 const dropMeshes = {};
 const activeGrenades = [];
 
@@ -339,34 +461,256 @@ let grenadesLeft = 2;
 let gunRecoilOffset = 0;
 const keys = {};
 
-function createArenaFloorTexture() {
+function createThemeFloorTexture(mapKey) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#1a202c";
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Metalfliser & mønster
-  ctx.fillStyle = "#222938";
-  ctx.fillRect(10, 10, 236, 236);
-  ctx.fillRect(266, 266, 236, 236);
-
-  ctx.strokeStyle = "#334155";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, 504, 504);
-
-  // Subtile gule advarselsstriber i hjørnet af flisen
-  ctx.fillStyle = "rgba(250, 204, 21, 0.14)";
-  ctx.fillRect(20, 20, 40, 8);
-  ctx.fillRect(276, 276, 40, 8);
+  if (mapKey === "DESERT") {
+    ctx.fillStyle = "#c29b61";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#b58b4c";
+    ctx.fillRect(12, 12, 232, 232);
+    ctx.fillRect(268, 268, 232, 232);
+    ctx.strokeStyle = "#8c6530";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, 504, 504);
+  } else if (mapKey === "ARCTIC") {
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(8, 8, 240, 240);
+    ctx.fillRect(264, 264, 240, 240);
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 508, 508);
+  } else if (mapKey === "VOLCANO") {
+    ctx.fillStyle = "#18181b";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#27272a";
+    ctx.fillRect(14, 14, 228, 228);
+    ctx.fillRect(270, 270, 228, 228);
+    ctx.strokeStyle = "#ea580c";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, 504, 504);
+  } else if (mapKey === "FOREST") {
+    ctx.fillStyle = "#2d4a22";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#365929";
+    ctx.fillRect(16, 16, 220, 220);
+    ctx.fillRect(276, 276, 220, 220);
+    ctx.fillStyle = "#4a3728";
+    ctx.fillRect(244, 0, 24, 512);
+  } else {
+    // CYBER
+    ctx.fillStyle = "#1a202c";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#222938";
+    ctx.fillRect(10, 10, 236, 236);
+    ctx.fillRect(266, 266, 236, 236);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, 504, 504);
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(18, 18);
   return tex;
+}
+
+function buildMapGeometry(mapKey) {
+  if (mapGroup) scene.remove(mapGroup);
+  mapGroup = new THREE.Group();
+  colliders = [];
+  solidMeshes = [];
+
+  // Fjern gamle drop-meshes visuelt, så de genbygges på det nye map
+  for (const k of Object.keys(dropMeshes)) {
+    scene.remove(dropMeshes[k]);
+    delete dropMeshes[k];
+  }
+
+  function addBox(x, y, z, w, h, d, color, accentColor = null) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.12 })
+    );
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mapGroup.add(mesh);
+    solidMeshes.push(mesh);
+
+    if (accentColor) {
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.06, 0.14, d + 0.06),
+        new THREE.MeshBasicMaterial({ color: accentColor })
+      );
+      trim.position.set(x, y + h / 2 - 0.05, z);
+      mapGroup.add(trim);
+    }
+
+    colliders.push({
+      minX: x - w / 2, maxX: x + w / 2,
+      minY: y - h / 2, maxY: y + h / 2,
+      minZ: z - d / 2, maxZ: z + d / 2
+    });
+  }
+
+  // Gulv
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(72, 72),
+    new THREE.MeshStandardMaterial({ map: createThemeFloorTexture(mapKey), roughness: 0.8 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  mapGroup.add(floor);
+
+  if (mapKey === "DESERT") {
+    scene.background = new THREE.Color(0xd97706);
+    scene.fog = new THREE.Fog(0xd97706, 28, 95);
+
+    // Sandstens-ydervægge
+    addBox(0, 4, -36, 72, 8, 1.2, 0x92400e, 0xfbbf24);
+    addBox(0, 4,  36, 72, 8, 1.2, 0x92400e, 0xfbbf24);
+    addBox(-36, 4, 0, 1.2, 8, 72, 0x92400e, 0xfbbf24);
+    addBox( 36, 4, 0, 1.2, 8, 72, 0x92400e, 0xfbbf24);
+
+    // Central trappepyramide!
+    addBox(0, 0.45, 0, 12, 0.9, 12, 0xb45309);
+    addBox(0, 1.35, 0, 8.5, 0.9, 8.5, 0xd97706);
+    addBox(0, 2.25, 0, 5.0, 0.9, 5.0, 0xf59e0b, 0xfef08a);
+
+    // Tempel-søjler i en cirkel
+    const pillars = [[-14,-14],[14,-14],[-14,14],[14,14],[0,-20],[0,20],[-20,0],[20,0]];
+    pillars.forEach(([px, pz]) => addBox(px, 3.2, pz, 2.2, 6.4, 2.2, 0x78350f));
+
+    // Sandstensruiner / mure til cover
+    addBox(-22, 0.9, -10, 2, 1.8, 7, 0xb45309);
+    addBox( 22, 0.9,  10, 2, 1.8, 7, 0xb45309);
+    addBox(-10, 0.9,  22, 7, 1.8, 2, 0xb45309);
+    addBox( 10, 0.9, -22, 7, 1.8, 2, 0xb45309);
+
+  } else if (mapKey === "ARCTIC") {
+    scene.background = new THREE.Color(0x0284c7);
+    scene.fog = new THREE.Fog(0x38bdf8, 26, 92);
+
+    addBox(0, 4, -36, 72, 8, 1.2, 0x0f172a, 0x38bdf8);
+    addBox(0, 4,  36, 72, 8, 1.2, 0x0f172a, 0x38bdf8);
+    addBox(-36, 4, 0, 1.2, 8, 72, 0x0f172a, 0x38bdf8);
+    addBox( 36, 4, 0, 1.2, 8, 72, 0x0f172a, 0x38bdf8);
+
+    // Central forskningsplatform + rampe
+    addBox(0, 1.2, 0, 7, 2.4, 7, 0xf8fafc, 0x0ea5e9);
+    addBox(-4.8, 0.6, 0, 2.6, 1.2, 3, 0x94a3b8);
+    addBox( 4.8, 0.6, 0, 2.6, 1.2, 3, 0x94a3b8);
+
+    // Kæmpe isblokke spredt rundt
+    addBox(-13, 1.5, -13, 4.5, 3.0, 4.5, 0x7dd3fc, 0xe0f2fe);
+    addBox( 13, 1.5,  13, 4.5, 3.0, 4.5, 0x7dd3fc, 0xe0f2fe);
+    addBox(-15, 0.8,  14, 5.0, 1.6, 3.0, 0xbae6fd);
+    addBox( 15, 0.8, -14, 5.0, 1.6, 3.0, 0xbae6fd);
+    addBox(  0, 0.7, -18, 6.0, 1.4, 2.2, 0xe2e8f0);
+    addBox(  0, 0.7,  18, 6.0, 1.4, 2.2, 0xe2e8f0);
+
+  } else if (mapKey === "VOLCANO") {
+    scene.background = new THREE.Color(0x1f0904);
+    scene.fog = new THREE.Fog(0x450a0a, 24, 88);
+
+    addBox(0, 4, -36, 72, 8, 1.2, 0x18181b, 0xf97316);
+    addBox(0, 4,  36, 72, 8, 1.2, 0x18181b, 0xf97316);
+    addBox(-36, 4, 0, 1.2, 8, 72, 0x18181b, 0xf97316);
+    addBox( 36, 4, 0, 1.2, 8, 72, 0x18181b, 0xf97316);
+
+    // Glødende lava-striber på gulvet (visuelle)
+    const lavaMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    const lava1 = new THREE.Mesh(new THREE.PlaneGeometry(70, 2.4), lavaMat);
+    lava1.rotation.x = -Math.PI / 2; lava1.position.set(0, 0.02, 0);
+    const lava2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 70), lavaMat);
+    lava2.rotation.x = -Math.PI / 2; lava2.position.set(0, 0.02, 0);
+    mapGroup.add(lava1, lava2);
+
+    // Obsidian-bro i midten
+    addBox(0, 1.2, 0, 6.5, 2.4, 6.5, 0x27272a, 0xef4444);
+    addBox(0, 0.6, -4.5, 2.6, 1.2, 2.5, 0x3f3f46);
+    addBox(0, 0.6,  4.5, 2.6, 1.2, 2.5, 0x3f3f46);
+
+    // Basalt-søjler & kasser
+    [[-12,-12],[12,12],[-12,12],[12,-12],[-22,0],[22,0],[0,-22],[0,22]].forEach(([bx, bz]) => {
+      addBox(bx, 1.8, bz, 3.2, 3.6, 3.2, 0x18181b, 0xea580c);
+    });
+
+  } else if (mapKey === "FOREST") {
+    scene.background = new THREE.Color(0x1a2e1a);
+    scene.fog = new THREE.Fog(0x1a2e1a, 26, 92);
+
+    addBox(0, 4, -36, 72, 8, 1.2, 0x14532d, 0x4ade80);
+    addBox(0, 4,  36, 72, 8, 1.2, 0x14532d, 0x4ade80);
+    addBox(-36, 4, 0, 1.2, 8, 72, 0x14532d, 0x4ade80);
+    addBox( 36, 4, 0, 1.2, 8, 72, 0x14532d, 0x4ade80);
+
+    // Træ-vagttårn i midten
+    addBox(0, 1.2, 0, 7, 2.4, 7, 0x5c4033, 0x22c55e);
+    addBox(0, 0.6, -4.6, 2.6, 1.2, 2.2, 0x713f12);
+    addBox(0, 0.6,  4.6, 2.6, 1.2, 2.2, 0x713f12);
+
+    // Skovtræer (brun stamme + grøn trækrone)
+    const trees = [[-14,-14],[14,14],[-14,14],[14,-14],[-22,-8],[22,8],[-8,22],[8,-22],[-24,18],[24,-18]];
+    trees.forEach(([tx, tz]) => {
+      addBox(tx, 3.0, tz, 1.6, 6.0, 1.6, 0x4a3728);
+      const leaves = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 3.4, 4.6),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 })
+      );
+      leaves.position.set(tx, 6.4, tz);
+      mapGroup.add(leaves);
+    });
+
+    // Militærbunkere & trækasser
+    addBox(-12, 0.75, 0, 2.4, 1.5, 6.0, 0x365314, 0x84cc16);
+    addBox( 12, 0.75, 0, 2.4, 1.5, 6.0, 0x365314, 0x84cc16);
+
+  } else {
+    // CYBER ARENA (Standard)
+    scene.background = new THREE.Color(0x0b0f19);
+    scene.fog = new THREE.Fog(0x0b0f19, 28, 95);
+
+    addBox(0, 4, -36, 72, 8, 1.2, 0x1e293b, 0x3b82f6);
+    addBox(0, 4,  36, 72, 8, 1.2, 0x1e293b, 0xef4444);
+    addBox(-36, 4, 0, 1.2, 8, 72, 0x1e293b, 0x22c55e);
+    addBox( 36, 4, 0, 1.2, 8, 72, 0x1e293b, 0xfacc15);
+
+    addBox(0, 1.2, 0, 8, 2.4, 8, 0x334155, 0xfacc15);
+    addBox(0, 0.4, -5.2, 3.2, 0.8, 2.4, 0x475569);
+    addBox(0, 0.8, -4.4, 3.2, 1.6, 1.2, 0x475569);
+    addBox(0, 0.4,  5.2, 3.2, 0.8, 2.4, 0x475569);
+    addBox(0, 0.8,  4.4, 3.2, 1.6, 1.2, 0x475569);
+
+    const corners = [
+      { x: -18, z: -18, c: 0x3b82f6 },
+      { x:  18, z:  18, c: 0xef4444 },
+      { x: -18, z:  18, c: 0x22c55e },
+      { x:  18, z: -18, c: 0xa855f7 }
+    ];
+    corners.forEach(b => {
+      addBox(b.x, 1.1, b.z - 2.6, 6, 2.2, 0.8, 0x1e293b);
+      addBox(b.x, 1.1, b.z + 2.6, 6, 2.2, 0.8, 0x1e293b);
+      addBox(b.x, 2.25, b.z, 6.2, 0.3, 6.2, 0x334155, b.c);
+      addBox(b.x + 3.6, 0.6, b.z, 1.4, 1.2, 2.2, 0x475569);
+    });
+
+    addBox(-11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
+    addBox( 11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
+    addBox(  0, 0.65, -15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
+    addBox(  0, 0.65,  15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
+  }
+
+  scene.add(mapGroup);
+  loadedMapKey = mapKey;
+  document.getElementById("hud-map-name").textContent = MAP_NAMES[mapKey] || mapKey;
 }
 
 function createNameTagSprite(name, colorCss) {
@@ -398,22 +742,19 @@ function createNameTagSprite(name, colorCss) {
   return sprite;
 }
 
-function init3DArena() {
+function init3DArena(initialMapKey) {
   if (gameStarted) return;
   gameStarted = true;
 
   const canvas = document.getElementById("arena-canvas");
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0f19);
-  scene.fog = new THREE.Fog(0x0b0f19, 28, 95);
 
   camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 140);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
 
-  // Belysning
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.0);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.05);
   scene.add(hemiLight);
 
   const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
@@ -421,100 +762,13 @@ function init3DArena() {
   dirLight.castShadow = true;
   scene.add(dirLight);
 
-  // Punktlys ved midterbroen
-  const centerLight = new THREE.PointLight(0xfacc15, 2.2, 24);
-  centerLight.position.set(0, 6, 0);
-  scene.add(centerLight);
+  buildMapGeometry(initialMapKey || "CYBER");
 
-  // Stort 72x72 Arena-gulv
-  const floorMat = new THREE.MeshStandardMaterial({ map: createArenaFloorTexture(), roughness: 0.72, metalness: 0.1 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(72, 72), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
-
-  function addBox(x, y, z, w, h, d, color = 0x475569, accentColor = null) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.18 })
-    );
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-
-    if (accentColor) {
-      const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.06, 0.14, d + 0.06),
-        new THREE.MeshBasicMaterial({ color: accentColor })
-      );
-      trim.position.set(x, y + h / 2 - 0.05, z);
-      scene.add(trim);
-    }
-
-    colliders.push({
-      minX: x - w / 2, maxX: x + w / 2,
-      minY: y - h / 2, maxY: y + h / 2,
-      minZ: z - d / 2, maxZ: z + d / 2
-    });
-  }
-
-  // Ydervægge (72x72 arena)
-  addBox(0, 4, -36, 72, 8, 1.2, 0x1e293b, 0x3b82f6);
-  addBox(0, 4,  36, 72, 8, 1.2, 0x1e293b, 0xef4444);
-  addBox(-36, 4, 0, 1.2, 8, 72, 0x1e293b, 0x22c55e);
-  addBox( 36, 4, 0, 1.2, 8, 72, 0x1e293b, 0xfacc15);
-
-  // CENTRALT KOMMANDOTÅRN / BRO (2 etager med trapper!)
-  addBox(0, 1.2, 0, 8, 2.4, 8, 0x334155, 0xfacc15);
-  // Trapper nord & syd op til midterbroen
-  addBox(0, 0.4, -5.2, 3.2, 0.8, 2.4, 0x475569);
-  addBox(0, 0.8, -4.4, 3.2, 1.6, 1.2, 0x475569);
-  addBox(0, 0.4,  5.2, 3.2, 0.8, 2.4, 0x475569);
-  addBox(0, 0.8,  4.4, 3.2, 1.6, 1.2, 0x475569);
-
-  // 4 HJØRNE-BUNKERE MED TAG MAN KAN HOPPE OP PÅ
-  const corners = [
-    { x: -18, z: -18, c: 0x3b82f6 },
-    { x:  18, z:  18, c: 0xef4444 },
-    { x: -18, z:  18, c: 0x22c55e },
-    { x:  18, z: -18, c: 0xa855f7 }
-  ];
-  corners.forEach(b => {
-    // Bunker-vægge + tagplatform (højde 2.2)
-    addBox(b.x, 1.1, b.z - 2.6, 6, 2.2, 0.8, 0x1e293b);
-    addBox(b.x, 1.1, b.z + 2.6, 6, 2.2, 0.8, 0x1e293b);
-    addBox(b.x, 2.25, b.z, 6.2, 0.3, 6.2, 0x334155, b.c);
-    // Trappekasse op til bunkertaget
-    addBox(b.x + 3.6, 0.6, b.z, 1.4, 1.2, 2.2, 0x475569);
-  });
-
-  // Dækkasser, søjler og barrikader spredt over mappet
-  addBox(-11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
-  addBox( 11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
-  addBox(  0, 0.65, -15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
-  addBox(  0, 0.65,  15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
-
-  // Høje søjler til taktisk cover
-  addBox(-9, 2.5, -9, 2.0, 5.0, 2.0, 0x334155);
-  addBox( 9, 2.5,  9, 2.0, 5.0, 2.0, 0x334155);
-  addBox(-9, 2.5,  9, 2.0, 5.0, 2.0, 0x334155);
-  addBox( 9, 2.5, -9, 2.0, 5.0, 2.0, 0x334155);
-
-  // Ekstra kasser ude ved siderne
-  addBox(-26, 0.7, -10, 3.0, 1.4, 3.0, 0x2563eb);
-  addBox( 26, 0.7,  10, 3.0, 1.4, 3.0, 0xdc2626);
-  addBox(-10, 0.7,  26, 3.0, 1.4, 3.0, 0x16a34a);
-  addBox( 10, 0.7, -26, 3.0, 1.4, 3.0, 0xd97706);
-
-  // =========================================================================
-  // DETALJEREDE 3D-VÅBENMODELLER (Skifter udseende efter våben!)
-  // =========================================================================
+  // Våbenmodeller
   gunGroup = new THREE.Group();
   const darkMetal = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8, roughness: 0.2 });
   const grayMetal = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.5, roughness: 0.4 });
 
-  // 1. Assault Rifle
   const rifleGrp = new THREE.Group();
   const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.5), darkMetal);
   const rBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.34, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
@@ -524,7 +778,6 @@ function init3DArena() {
   rifleGrp.add(rBody, rBarrel, rMag);
   gunModels.RIFLE = rifleGrp;
 
-  // 2. Vector SMG (Kompakt med langt magasin og lyddæmper)
   const smgGrp = new THREE.Group();
   const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.34), darkMetal);
   const sSupp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
@@ -535,7 +788,6 @@ function init3DArena() {
   smgGrp.visible = false;
   gunModels.SMG = smgGrp;
 
-  // 3. Heavy Shotgun (Bredt løb + pump-greb)
   const sgGrp = new THREE.Group();
   const sgBody = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.54), darkMetal);
   const sgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 12), grayMetal);
@@ -546,7 +798,6 @@ function init3DArena() {
   sgGrp.visible = false;
   gunModels.SHOTGUN = sgGrp;
 
-  // 4. Rail Sniper (Langt løb + stort kikkertsigte)
   const snpGrp = new THREE.Group();
   const snpBody = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.6), darkMetal);
   const snpBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.58, 12), new THREE.MeshStandardMaterial({ color: 0xa855f7 }));
@@ -569,7 +820,6 @@ function init3DArena() {
   camera.add(gunGroup);
   scene.add(camera);
 
-  // Sæt egen startposition
   const mySpawn = SPAWN_POINTS[myColorIdx % SPAWN_POINTS.length];
   playerPos.set(mySpawn.x, EYE_HEIGHT, mySpawn.z);
   yaw = mySpawn.yaw;
@@ -588,46 +838,36 @@ function buildCharacterMesh(name, colorIdx) {
   const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 });
 
   const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), darkMat);
-  leftLeg.position.set(-0.18, 0.36, 0);
-  leftLeg.userData.hitPart = "body";
+  leftLeg.position.set(-0.18, 0.36, 0); leftLeg.userData.hitPart = "body";
 
   const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), darkMat);
-  rightLeg.position.set(0.18, 0.36, 0);
-  rightLeg.userData.hitPart = "body";
+  rightLeg.position.set(0.18, 0.36, 0); rightLeg.userData.hitPart = "body";
 
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.38), armorMat);
-  torso.position.set(0, 1.1, 0);
-  torso.userData.hitPart = "body";
+  torso.position.set(0, 1.1, 0); torso.userData.hitPart = "body";
 
   const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), armorMat);
-  leftArm.position.set(-0.46, 1.12, -0.1);
-  leftArm.rotation.x = 0.4;
-  leftArm.userData.hitPart = "body";
+  leftArm.position.set(-0.46, 1.12, -0.1); leftArm.rotation.x = 0.4; leftArm.userData.hitPart = "body";
 
   const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), armorMat);
-  rightArm.position.set(0.46, 1.12, -0.15);
-  rightArm.rotation.x = 0.7;
-  rightArm.userData.hitPart = "body";
+  rightArm.position.set(0.46, 1.12, -0.15); rightArm.rotation.x = 0.7; rightArm.userData.hitPart = "body";
 
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), armorMat);
-  head.position.set(0, 1.74, 0);
-  head.userData.hitPart = "head";
+  head.position.set(0, 1.74, 0); head.userData.hitPart = "head";
 
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.06), visorMat);
-  visor.position.set(0, 1.76, -0.21);
-  visor.userData.hitPart = "head";
+  visor.position.set(0, 1.76, -0.21); visor.userData.hitPart = "head";
 
   const enemyGun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.65), darkMat);
   enemyGun.position.set(0.42, 1.15, -0.45);
 
   const nameSprite = createNameTagSprite(name, cObj.css);
-
   group.add(leftLeg, rightLeg, torso, leftArm, rightArm, head, visor, enemyGun, nameSprite);
   return group;
 }
 
 // =========================================================================
-// STYRING, FULDAUTOMATISK ILD & GRANATER
+// STYRING, SKUD MED AFSTANDSBEREGNING & GRANATER
 // =========================================================================
 function setupControls(canvas) {
   const lockOverlay = document.getElementById("pointer-lock-overlay");
@@ -692,10 +932,22 @@ function equipWeapon(weaponKey) {
   const w = WEAPONS[weaponKey] || WEAPONS.RIFLE;
   document.getElementById("hud-weapon-name").textContent = w.name;
   document.getElementById("hud-weapon-name").style.background = "#" + w.color.toString(16).padStart(6, "0");
+  Object.keys(gunModels).forEach(k => { gunModels[k].visible = (k === weaponKey); });
+}
 
-  Object.keys(gunModels).forEach(k => {
-    gunModels[k].visible = (k === weaponKey);
-  });
+function calculateDamageByDistance(weapon, distance, isHead) {
+  // Hvis længere væk end våbnets maks-rækkevidde -> 0 skade!
+  if (distance > weapon.maxRange) return 0;
+
+  let falloffMultiplier = 1.0;
+  if (distance > weapon.effectiveRange) {
+    const fadeSpan = weapon.maxRange - weapon.effectiveRange;
+    const overDist = distance - weapon.effectiveRange;
+    falloffMultiplier = Math.max(0.15, 1.0 - (overDist / fadeSpan) * 0.85);
+  }
+
+  const baseDmg = weapon.damage * (isHead ? weapon.headshotMult : 1.0);
+  return Math.max(1, Math.round(baseDmg * falloffMultiplier));
 }
 
 function shootWeapon() {
@@ -713,20 +965,20 @@ function shootWeapon() {
   camera.getWorldDirection(forwardDir);
   const muzzleOrigin = playerPos.clone().add(new THREE.Vector3(0, -0.14, 0)).addScaledVector(forwardDir, 0.7);
 
-  // Saml alle aktive modstanderes meshes til raycasting
-  const targetMeshes = [];
+  // Saml både vægge/kasser og spillere, så skud IKKE går igennem vægge!
+  const rayTargets = [...solidMeshes];
   for (const [pid, obj] of Object.entries(remotePlayers)) {
     if (obj.mesh.visible) {
       obj.mesh.traverse(child => {
         if (child.isMesh && child.userData.hitPart) {
           child.userData.ownerId = pid;
-          targetMeshes.push(child);
+          rayTargets.push(child);
         }
       });
     }
   }
 
-  const damageMap = {}; // { targetPlayerId: { dmg, isHead } }
+  const damageMap = {};
 
   for (let i = 0; i < w.pellets; i++) {
     const spreadX = (Math.random() - 0.5) * w.spread;
@@ -734,23 +986,27 @@ function shootWeapon() {
 
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(new THREE.Vector2(spreadX, spreadY), camera);
+    raycaster.far = w.maxRange;
 
-    const endPt = playerPos.clone().addScaledVector(raycaster.ray.direction, 65);
-    const hits = raycaster.intersectObjects(targetMeshes, false);
+    const endPt = playerPos.clone().addScaledVector(raycaster.ray.direction, w.maxRange);
+    const hits = raycaster.intersectObjects(rayTargets, false);
 
     if (hits.length > 0) {
-      const hitMesh = hits[0].object;
-      const targetId = hitMesh.userData.ownerId;
-      const isHead = hitMesh.userData.hitPart === "head";
-      const dmg = Math.round(w.damage * (isHead ? w.headshotMult : 1));
-      endPt.copy(hits[0].point);
+      const firstHit = hits[0];
+      endPt.copy(firstHit.point);
 
-      if (!damageMap[targetId]) damageMap[targetId] = { dmg: 0, isHead: false };
-      damageMap[targetId].dmg += dmg;
-      if (isHead) damageMap[targetId].isHead = true;
+      const targetId = firstHit.object.userData.ownerId;
+      if (targetId) {
+        const isHead = firstHit.object.userData.hitPart === "head";
+        const dmg = calculateDamageByDistance(w, firstHit.distance, isHead);
+        if (dmg > 0) {
+          if (!damageMap[targetId]) damageMap[targetId] = { dmg: 0, isHead: false };
+          damageMap[targetId].dmg += dmg;
+          if (isHead) damageMap[targetId].isHead = true;
+        }
+      }
     }
 
-    // Synligt 3D-skudspor
     const lineGeo = new THREE.BufferGeometry().setFromPoints([muzzleOrigin, endPt]);
     const lineMat = new THREE.LineBasicMaterial({ color: w.color });
     const laser = new THREE.Line(lineGeo, lineMat);
@@ -772,7 +1028,7 @@ function shootWeapon() {
 }
 
 // =========================================================================
-// GRANATER
+// GRANATER & VÅBEN-DROPS
 // =========================================================================
 function throwGrenade() {
   if (grenadesLeft <= 0) return;
@@ -831,7 +1087,6 @@ function explodeGrenade(pos) {
   scene.add(boom);
   setTimeout(() => scene.remove(boom), 230);
 
-  // Skad alle modstandere inden for 7.5 meter
   for (const [pid, obj] of Object.entries(remotePlayers)) {
     if (!obj.mesh.visible) continue;
     const dist = pos.distanceTo(obj.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)));
@@ -845,9 +1100,6 @@ function explodeGrenade(pos) {
   }
 }
 
-// =========================================================================
-// VÅBEN-DROPS PÅ MAPPET (Maks 3 ad gangen!)
-// =========================================================================
 function startWeaponDropSpawner() {
   const dropTypes = ["SMG", "SHOTGUN", "SNIPER"];
   setInterval(async () => {
@@ -972,6 +1224,7 @@ function updateHpUI(hp) {
 }
 
 let lastKillShown = "";
+let currentRoundNum = 1;
 
 function listenToArena(code) {
   onValue(ref(db, "shooter_rooms/" + code), (snap) => {
@@ -981,7 +1234,6 @@ function listenToArena(code) {
     targetKills = data.targetKills || 10;
     const playersObj = data.players || {};
 
-    // Opdater venterum-liste
     if (data.status === "waiting") {
       const pList = Object.entries(playersObj);
       document.getElementById("lobby-player-count").textContent = pList.length;
@@ -1004,18 +1256,39 @@ function listenToArena(code) {
       }
     }
 
-    if (data.status === "playing" || data.status === "finished") {
+    if (data.status === "playing") {
+      playedWinSound = false;
+      document.getElementById("gameover-modal").classList.add("hidden");
       mainHeader.classList.add("hidden");
       lobbyScreen.classList.add("hidden");
       waitingScreen.classList.add("hidden");
       gameContainer.classList.remove("hidden");
-      init3DArena();
 
-      // Opdater live Leaderboard HUD (sorteret efter flest kills)
+      init3DArena(data.currentMap);
+
+      // Hvis værten har valgt nyt map eller startet ny runde
+      if (loadedMapKey !== data.currentMap) {
+        buildMapGeometry(data.currentMap);
+      }
+      if ((data.roundNum || 1) !== currentRoundNum) {
+        currentRoundNum = data.roundNum || 1;
+        isDead = false;
+        myHp = 100;
+        grenadesLeft = 2;
+        document.getElementById("hud-grenades").textContent = 2;
+        equipWeapon("RIFLE");
+        const myP = playersObj[myId];
+        if (myP) {
+          playerPos.set(myP.x, EYE_HEIGHT, myP.z);
+          yaw = myP.ry || 0;
+        }
+      }
+
+      // Live Leaderboard
       const sortedPlayers = Object.entries(playersObj).sort((a, b) => (b[1].kills || 0) - (a[1].kills || 0));
       const lbEl = document.getElementById("hud-leaderboard");
       lbEl.innerHTML = "";
-      sortedPlayers.forEach(([pid, pData]) => {
+      sortedPlayers.forEach(([, pData]) => {
         const cObj = PLAYER_COLORS[(pData.colorIdx || 0) % PLAYER_COLORS.length];
         const pill = document.createElement("div");
         pill.className = "score-pill";
@@ -1028,7 +1301,6 @@ function listenToArena(code) {
 
       syncDropMeshes(data.drops);
 
-      // Tjek mit eget HP
       const meData = playersObj[myId];
       if (meData) {
         const serverMyHp = meData.hp ?? 100;
@@ -1041,12 +1313,11 @@ function listenToArena(code) {
         myHp = serverMyHp;
         updateHpUI(myHp);
 
-        if (myHp <= 0 && !isDead && data.status === "playing") {
+        if (myHp <= 0 && !isDead) {
           respawnMe();
         }
       }
 
-      // Synkroniser alle andre spillere i 3D-arenaen
       for (const pid of Object.keys(remotePlayers)) {
         if (!playersObj[pid]) {
           scene.remove(remotePlayers[pid].mesh);
@@ -1084,6 +1355,11 @@ function listenToArena(code) {
       document.getElementById("pointer-lock-overlay").classList.add("hidden");
       const modal = document.getElementById("gameover-modal");
       const iWon = data.winnerId === myId;
+      if (iWon && !playedWinSound) {
+        playedWinSound = true;
+        SFX.win();
+      }
+
       const winnerName = playersObj[data.winnerId]?.name || "Vinderen";
       document.getElementById("gameover-title").textContent = iWon ? "DU VANDT KAMPEN! 🏆" : `${winnerName.toUpperCase()} VANDT! 💀`;
 
@@ -1096,6 +1372,15 @@ function listenToArena(code) {
         row.innerHTML = `<span>#${idx + 1} ${pData.name}</span><span>${pData.kills || 0} kills</span>`;
         standingsEl.appendChild(row);
       });
+
+      if (isHost) {
+        document.getElementById("next-map-host-section").classList.remove("hidden");
+        document.getElementById("next-map-guest-msg").classList.add("hidden");
+      } else {
+        document.getElementById("next-map-host-section").classList.add("hidden");
+        document.getElementById("next-map-guest-msg").classList.remove("hidden");
+      }
+
       modal.classList.remove("hidden");
     }
   });
@@ -1148,7 +1433,6 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const locked = document.pointerLockElement === document.getElementById("arena-canvas");
 
-  // Fuldautomatisk skydning så længe museknappen holdes nede!
   if (locked && !isDead && isMouseDown) {
     const w = WEAPONS[currentWeapon] || WEAPONS.RIFLE;
     if (w.auto) shootWeapon();
