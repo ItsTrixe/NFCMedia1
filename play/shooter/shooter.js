@@ -1,6 +1,6 @@
 import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, get, update, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCiBCZCCeU40Umq4w2yqX37Dr-Nu8dEN6Y",
@@ -17,61 +17,87 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // =========================================================================
-// VÅBEN-DATA & KONFIGURATION
+// VÅBEN, SPILLERFARVER & SPAWNS
 // =========================================================================
+const PLAYER_COLORS = [
+  { hex: 0x3b82f6, css: "#3b82f6" }, // Blå
+  { hex: 0xef4444, css: "#ef4444" }, // Rød
+  { hex: 0x22c55e, css: "#22c55e" }, // Grøn
+  { hex: 0xfacc15, css: "#facc15" }, // Gul
+  { hex: 0xa855f7, css: "#a855f7" }, // Lilla
+  { hex: 0xf97316, css: "#f97316" }  // Orange
+];
+
+const SPAWN_POINTS = [
+  { x: -28, z: -28, yaw: -Math.PI * 0.75 },
+  { x:  28, z:  28, yaw:  Math.PI * 0.25 },
+  { x: -28, z:  28, yaw: -Math.PI * 0.25 },
+  { x:  28, z: -28, yaw:  Math.PI * 0.75 },
+  { x:   0, z: -30, yaw:  Math.PI },
+  { x:   0, z:  30, yaw:  0 },
+  { x: -30, z:   0, yaw: -Math.PI * 0.5 },
+  { x:  30, z:   0, yaw:  Math.PI * 0.5 }
+];
+
 const WEAPONS = {
   RIFLE: {
     name: "ASSAULT RIFLE",
-    damage: 22,
+    damage: 20,
     headshotMult: 1.8,
-    fireRate: 210, // ms mellem skud
+    fireRate: 185,
+    auto: true,
     pellets: 1,
-    spread: 0.008,
-    color: 0xfacc15,
-    barrelColor: 0xfacc15
+    spread: 0.009,
+    recoil: 0.08,
+    color: 0xfacc15
   },
   SMG: {
-    name: "RAPID SMG",
-    damage: 14,
+    name: "VECTOR SMG",
+    damage: 13,
     headshotMult: 1.5,
-    fireRate: 105,
+    fireRate: 78, // Hurtig fuldautomatisk ild!
+    auto: true,
     pellets: 1,
-    spread: 0.024,
-    color: 0x38bdf8,
-    barrelColor: 0x38bdf8
+    spread: 0.022,
+    recoil: 0.045,
+    color: 0x38bdf8
   },
   SHOTGUN: {
     name: "HEAVY SHOTGUN",
-    damage: 15, // pr. hagl (5 hagl = op til 75 skade!)
+    damage: 16,
     headshotMult: 1.4,
-    fireRate: 780,
-    pellets: 5,
-    spread: 0.075,
-    color: 0xf97316,
-    barrelColor: 0xf97316
+    fireRate: 750,
+    auto: false,
+    pellets: 6,
+    spread: 0.085,
+    recoil: 0.16,
+    color: 0xf97316
   },
   SNIPER: {
     name: "RAIL SNIPER",
-    damage: 75, // 100+ ved headshot!
+    damage: 80,
     headshotMult: 2.0,
-    fireRate: 1100,
+    fireRate: 1050,
+    auto: false,
     pellets: 1,
     spread: 0.001,
-    color: 0xa855f7,
-    barrelColor: 0xa855f7
+    recoil: 0.18,
+    color: 0xa855f7
   }
 };
 
-// 4 faste spawn-spots på mappet (maks 2 aktive drops ad gangen!)
+// 6 spawn-spots til våbenkasser på det store map (maks 3 ad gangen!)
 const DROP_SPOTS = [
-  { id: "spot0", x: 0,   y: 2.5, z: 0 },    // Oven på midtertårnet!
-  { id: "spot1", x: -12, y: 1.2, z: 12 },
-  { id: "spot2", x: 12,  y: 1.2, z: -12 },
-  { id: "spot3", x: 0,   y: 1.2, z: -16 }
+  { id: "spot0", x:   0, y: 3.1, z:   0 }, // Toppen af midterbroen!
+  { id: "spot1", x: -16, y: 1.2, z:  16 },
+  { id: "spot2", x:  16, y: 1.2, z: -16 },
+  { id: "spot3", x: -16, y: 1.2, z: -16 },
+  { id: "spot4", x:  16, y: 1.2, z:  16 },
+  { id: "spot5", x:   0, y: 1.2, z: -20 }
 ];
 
 // =========================================================================
-// LYDEFFEKTER (Web Audio)
+// LYDEFFEKTER
 // =========================================================================
 let audioCtx = null;
 function getAudio() {
@@ -86,29 +112,30 @@ const SFX = {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type === "SNIPER" ? "sawtooth" : (type === "SHOTGUN" ? "square" : "triangle");
-    const startFreq = type === "SNIPER" ? 880 : (type === "SHOTGUN" ? 240 : 480);
+    const startFreq = type === "SNIPER" ? 920 : (type === "SHOTGUN" ? 230 : (type === "SMG" ? 640 : 460));
+    const dur = type === "SMG" ? 0.07 : 0.13;
     osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + 0.13);
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
+    osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + dur);
+    gain.gain.setValueAtTime(type === "SMG" ? 0.13 : 0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.13);
+    osc.stop(ctx.currentTime + dur);
   },
   hit() {
     const ctx = getAudio();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(1200, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1750, ctx.currentTime + 0.06);
-    gain.gain.setValueAtTime(0.22, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    osc.frequency.setValueAtTime(1250, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.055);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.055);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.06);
+    osc.stop(ctx.currentTime + 0.055);
   },
   pickup() {
     const ctx = getAudio();
@@ -116,13 +143,13 @@ const SFX = {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.06);
-      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.06 + 0.14);
+      osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.055);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.055 + 0.12);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.06);
-      osc.stop(ctx.currentTime + i * 0.06 + 0.14);
+      osc.start(ctx.currentTime + i * 0.055);
+      osc.stop(ctx.currentTime + i * 0.055 + 0.12);
     });
   },
   explosion() {
@@ -146,7 +173,7 @@ const SFX = {
     osc.type = "triangle";
     osc.frequency.setValueAtTime(150, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.16);
-    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.setValueAtTime(0.24, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -156,12 +183,14 @@ const SFX = {
 };
 
 // =========================================================================
-// LOBBY LOGIK
+// MULTIPLAYER LOBBY LOGIK (OP TIL 6 SPILLERE)
 // =========================================================================
-let targetKills = 5;
+let targetKills = 10;
 let currentRoom = null;
-let myRole = null;
+let myId = "p_" + Math.random().toString(36).substring(2, 8);
+let isHost = false;
 let myName = "";
+let myColorIdx = 0;
 let roomCache = null;
 let gameStarted = false;
 
@@ -181,22 +210,36 @@ function generateRoomCode() {
 document.getElementById("create-btn").addEventListener("click", async () => {
   try { getAudio(); } catch (e) {}
   myName = document.getElementById("player-name").value.trim() || "Spiller 1";
-  targetKills = Number(document.getElementById("setting-kills").value) || 5;
+  targetKills = Number(document.getElementById("setting-kills").value) || 10;
   const code = generateRoomCode();
   currentRoom = code;
-  myRole = "p1";
+  isHost = true;
+  myColorIdx = 0;
+
+  const sp = SPAWN_POINTS[0];
+  const playerRef = ref(db, `shooter_rooms/${code}/players/${myId}`);
 
   await set(ref(db, "shooter_rooms/" + code), {
     status: "waiting",
+    hostId: myId,
     targetKills: targetKills,
-    p1: { name: myName, kills: 0, hp: 100, x: -16, y: 1.7, z: -16, ry: 0, weapon: "RIFLE" },
-    p2: { name: "", kills: 0, hp: 100, x: 16, y: 1.7, z: 16, ry: Math.PI, weapon: "RIFLE" },
+    players: {
+      [myId]: {
+        name: myName,
+        colorIdx: myColorIdx,
+        kills: 0,
+        hp: 100,
+        x: sp.x, y: 1.7, z: sp.z, ry: sp.yaw
+      }
+    },
     drops: {},
     lastKillMsg: ""
   });
 
+  onDisconnect(playerRef).remove();
+
   document.getElementById("display-room-code").textContent = code;
-  document.getElementById("waiting-rules-info").textContent = `Regler: Først til ${targetKills} kills`;
+  document.getElementById("waiting-rules-info").textContent = `Free-For-All · Først til ${targetKills} kills`;
   lobbyScreen.classList.add("hidden");
   waitingScreen.classList.remove("hidden");
   listenToArena(code);
@@ -210,7 +253,7 @@ document.getElementById("copy-code-btn").addEventListener("click", () => {
 document.getElementById("join-btn").addEventListener("click", async () => {
   try { getAudio(); } catch (e) {}
   errorMsg.textContent = "";
-  myName = document.getElementById("player-name").value.trim() || "Spiller 2";
+  myName = document.getElementById("player-name").value.trim() || "Spiller";
   const code = document.getElementById("room-code-input").value.trim().toUpperCase();
 
   if (code.length !== 4) {
@@ -224,39 +267,65 @@ document.getElementById("join-btn").addEventListener("click", async () => {
     errorMsg.textContent = "Arenaen findes ikke.";
     return;
   }
+
   const data = snap.val();
-  if (data.status !== "waiting") {
-    errorMsg.textContent = "Arenaen er allerede fuld.";
+  if (data.status === "finished") {
+    errorMsg.textContent = "Denne kamp er allerede afsluttet.";
+    return;
+  }
+
+  const existingPlayers = data.players || {};
+  const playerCount = Object.keys(existingPlayers).length;
+  if (playerCount >= 6) {
+    errorMsg.textContent = "Arenaen er fuld (maks 6 spillere).";
     return;
   }
 
   currentRoom = code;
-  myRole = "p2";
-  targetKills = data.targetKills || 5;
+  isHost = false;
+  targetKills = data.targetKills || 10;
+  myColorIdx = playerCount % PLAYER_COLORS.length;
+  const sp = SPAWN_POINTS[playerCount % SPAWN_POINTS.length];
 
-  await update(roomRef, {
-    status: "playing",
-    "p2/name": myName
+  const playerRef = ref(db, `shooter_rooms/${code}/players/${myId}`);
+  await set(playerRef, {
+    name: myName,
+    colorIdx: myColorIdx,
+    kills: 0,
+    hp: 100,
+    x: sp.x, y: 1.7, z: sp.z, ry: sp.yaw
   });
 
+  onDisconnect(playerRef).remove();
+
+  document.getElementById("display-room-code").textContent = code;
+  document.getElementById("waiting-rules-info").textContent = `Free-For-All · Først til ${targetKills} kills`;
+  lobbyScreen.classList.add("hidden");
+  waitingScreen.classList.remove("hidden");
   listenToArena(code);
 });
 
+document.getElementById("host-start-btn").addEventListener("click", async () => {
+  if (!isHost || !currentRoom) return;
+  await update(ref(db, "shooter_rooms/" + currentRoom), {
+    status: "playing"
+  });
+});
+
 // =========================================================================
-// 3D VERDEN, DETALJERET MAP, KARAKTER & VÅBEN
+// 3D VERDEN: STORT DETALJERET MAP (72x72) + FLERE SPILLERE + VÅBENMODELS
 // =========================================================================
 let scene, camera, renderer;
-let enemyMesh, gunGroup, gunBarrelMesh, muzzleFlashMesh;
-let enemyTargetPos = new THREE.Vector3(16, 0, 16);
-let enemyTargetRotY = 0;
+let gunGroup, muzzleFlashMesh;
+const gunModels = {};
+const remotePlayers = {}; // { playerId: { mesh, targetPos, targetRotY } }
 
 const colliders = [];
 const dropMeshes = {};
 const activeGrenades = [];
 
-// Spiller-tilstand
 const EYE_HEIGHT = 1.7;
-const playerPos = new THREE.Vector3(-16, EYE_HEIGHT, -16);
+const playerPos = new THREE.Vector3(-28, EYE_HEIGHT, -28);
 let velY = 0;
 let canJump = true;
 let yaw = 0;
@@ -265,28 +334,68 @@ let myHp = 100;
 let isDead = false;
 let currentWeapon = "RIFLE";
 let lastShotTime = 0;
+let isMouseDown = false;
 let grenadesLeft = 2;
 let gunRecoilOffset = 0;
 const keys = {};
 
-function createFloorTexture() {
+function createArenaFloorTexture() {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#1e2430";
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = "#2d3748";
+
+  ctx.fillStyle = "#1a202c";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Metalfliser & mønster
+  ctx.fillStyle = "#222938";
+  ctx.fillRect(10, 10, 236, 236);
+  ctx.fillRect(266, 266, 236, 236);
+
+  ctx.strokeStyle = "#334155";
   ctx.lineWidth = 4;
-  ctx.strokeRect(0, 0, 256, 256);
-  ctx.fillStyle = "#252c3b";
-  ctx.fillRect(8, 8, 116, 116);
-  ctx.fillRect(132, 132, 116, 116);
+  ctx.strokeRect(4, 4, 504, 504);
+
+  // Subtile gule advarselsstriber i hjørnet af flisen
+  ctx.fillStyle = "rgba(250, 204, 21, 0.14)";
+  ctx.fillRect(20, 20, 40, 8);
+  ctx.fillRect(276, 276, 40, 8);
+
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 16);
+  tex.repeat.set(18, 18);
   return tex;
+}
+
+function createNameTagSprite(name, colorCss) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "rgba(15, 19, 26, 0.82)";
+  ctx.beginPath();
+  ctx.roundRect(16, 10, 224, 44, 22);
+  ctx.fill();
+
+  ctx.strokeStyle = colorCss;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 22px Montserrat, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(name, 128, 33);
+
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.2, 0.55, 1);
+  sprite.position.set(0, 2.35, 0);
+  return sprite;
 }
 
 function init3DArena() {
@@ -295,35 +404,40 @@ function init3DArena() {
 
   const canvas = document.getElementById("arena-canvas");
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0f141f);
-  scene.fog = new THREE.Fog(0x0f141f, 22, 75);
+  scene.background = new THREE.Color(0x0b0f19);
+  scene.fog = new THREE.Fog(0x0b0f19, 28, 95);
 
-  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 140);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
 
   // Belysning
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.95);
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.0);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-  dirLight.position.set(22, 36, 18);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+  dirLight.position.set(28, 48, 22);
   dirLight.castShadow = true;
   scene.add(dirLight);
 
-  // Detaljeret arena-gulv
-  const floorMat = new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.75 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), floorMat);
+  // Punktlys ved midterbroen
+  const centerLight = new THREE.PointLight(0xfacc15, 2.2, 24);
+  centerLight.position.set(0, 6, 0);
+  scene.add(centerLight);
+
+  // Stort 72x72 Arena-gulv
+  const floorMat = new THREE.MeshStandardMaterial({ map: createArenaFloorTexture(), roughness: 0.72, metalness: 0.1 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(72, 72), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
 
-  // Byg kasser, platforme & vægge med fuld 3D-kollision (så man kan stå på dem!)
   function addBox(x, y, z, w, h, d, color = 0x475569, accentColor = null) {
-    const geo = new THREE.BoxGeometry(w, h, d);
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.15 });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.18 })
+    );
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -331,7 +445,7 @@ function init3DArena() {
 
     if (accentColor) {
       const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.06, 0.12, d + 0.06),
+        new THREE.BoxGeometry(w + 0.06, 0.14, d + 0.06),
         new THREE.MeshBasicMaterial({ color: accentColor })
       );
       trim.position.set(x, y + h / 2 - 0.05, z);
@@ -345,95 +459,134 @@ function init3DArena() {
     });
   }
 
-  // Ydervægge med neon-top
-  addBox(0, 3.5, -24, 48, 7, 1, 0x1e293b, 0x3b82f6);
-  addBox(0, 3.5,  24, 48, 7, 1, 0x1e293b, 0xef4444);
-  addBox(-24, 3.5, 0, 1, 7, 48, 0x1e293b, 0x64748b);
-  addBox( 24, 3.5, 0, 1, 7, 48, 0x1e293b, 0x64748b);
+  // Ydervægge (72x72 arena)
+  addBox(0, 4, -36, 72, 8, 1.2, 0x1e293b, 0x3b82f6);
+  addBox(0, 4,  36, 72, 8, 1.2, 0x1e293b, 0xef4444);
+  addBox(-36, 4, 0, 1.2, 8, 72, 0x1e293b, 0x22c55e);
+  addBox( 36, 4, 0, 1.2, 8, 72, 0x1e293b, 0xfacc15);
 
-  // Midtertårn i 2 trin (trappe op til sniper/weapon-drop!)
-  addBox(0, 0.9, 0, 5.5, 1.8, 5.5, 0x334155, 0xfacc15);
-  addBox(0, 0.45, -3.6, 2.4, 0.9, 1.8, 0x475569); // Trappetrin nord
-  addBox(0, 0.45,  3.6, 2.4, 0.9, 1.8, 0x475569); // Trappetrin syd
+  // CENTRALT KOMMANDOTÅRN / BRO (2 etager med trapper!)
+  addBox(0, 1.2, 0, 8, 2.4, 8, 0x334155, 0xfacc15);
+  // Trapper nord & syd op til midterbroen
+  addBox(0, 0.4, -5.2, 3.2, 0.8, 2.4, 0x475569);
+  addBox(0, 0.8, -4.4, 3.2, 1.6, 1.2, 0x475569);
+  addBox(0, 0.4,  5.2, 3.2, 0.8, 2.4, 0x475569);
+  addBox(0, 0.8,  4.4, 3.2, 1.6, 1.2, 0x475569);
 
-  // Dækkasser og platforme man kan hoppe op på (højde 1.0 - 1.2)
-  addBox(-9, 0.6, -7, 3.2, 1.2, 3.2, 0x2563eb, 0x60a5fa);
-  addBox( 9, 0.6,  7, 3.2, 1.2, 3.2, 0xdc2626, 0xf87171);
+  // 4 HJØRNE-BUNKERE MED TAG MAN KAN HOPPE OP PÅ
+  const corners = [
+    { x: -18, z: -18, c: 0x3b82f6 },
+    { x:  18, z:  18, c: 0xef4444 },
+    { x: -18, z:  18, c: 0x22c55e },
+    { x:  18, z: -18, c: 0xa855f7 }
+  ];
+  corners.forEach(b => {
+    // Bunker-vægge + tagplatform (højde 2.2)
+    addBox(b.x, 1.1, b.z - 2.6, 6, 2.2, 0.8, 0x1e293b);
+    addBox(b.x, 1.1, b.z + 2.6, 6, 2.2, 0.8, 0x1e293b);
+    addBox(b.x, 2.25, b.z, 6.2, 0.3, 6.2, 0x334155, b.c);
+    // Trappekasse op til bunkertaget
+    addBox(b.x + 3.6, 0.6, b.z, 1.4, 1.2, 2.2, 0x475569);
+  });
 
-  // Høje søjler til cover
-  addBox(-9, 2.0,  9, 2.2, 4.0, 2.2, 0x334155, 0x94a3b8);
-  addBox( 9, 2.0, -9, 2.2, 4.0, 2.2, 0x334155, 0x94a3b8);
+  // Dækkasser, søjler og barrikader spredt over mappet
+  addBox(-11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
+  addBox( 11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
+  addBox(  0, 0.65, -15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
+  addBox(  0, 0.65,  15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
 
-  // Side-bunkere
-  addBox(-15, 0.65, 2, 2.5, 1.3, 5.0, 0x475569);
-  addBox( 15, 0.65, -2, 2.5, 1.3, 5.0, 0x475569);
+  // Høje søjler til taktisk cover
+  addBox(-9, 2.5, -9, 2.0, 5.0, 2.0, 0x334155);
+  addBox( 9, 2.5,  9, 2.0, 5.0, 2.0, 0x334155);
+  addBox(-9, 2.5,  9, 2.0, 5.0, 2.0, 0x334155);
+  addBox( 9, 2.5, -9, 2.0, 5.0, 2.0, 0x334155);
+
+  // Ekstra kasser ude ved siderne
+  addBox(-26, 0.7, -10, 3.0, 1.4, 3.0, 0x2563eb);
+  addBox( 26, 0.7,  10, 3.0, 1.4, 3.0, 0xdc2626);
+  addBox(-10, 0.7,  26, 3.0, 1.4, 3.0, 0x16a34a);
+  addBox( 10, 0.7, -26, 3.0, 1.4, 3.0, 0xd97706);
 
   // =========================================================================
-  // DETALJERET FIRST-PERSON VÅBEN (Viewmodel + Muzzle Flash)
+  // DETALJEREDE 3D-VÅBENMODELLER (Skifter udseende efter våben!)
   // =========================================================================
   gunGroup = new THREE.Group();
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.75, roughness: 0.25 });
-  const gripMat   = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.8 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8, roughness: 0.2 });
+  const grayMetal = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.5, roughness: 0.4 });
 
-  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.48), darkMetal);
-  const stock    = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.22), gripMat);
-  stock.position.set(0, -0.02, 0.28);
+  // 1. Assault Rifle
+  const rifleGrp = new THREE.Group();
+  const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.5), darkMetal);
+  const rBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.34, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  rBarrel.rotation.x = Math.PI / 2; rBarrel.position.set(0, 0.02, -0.36);
+  const rMag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.1), grayMetal);
+  rMag.position.set(0, -0.12, -0.05); rMag.rotation.x = 0.25;
+  rifleGrp.add(rBody, rBarrel, rMag);
+  gunModels.RIFLE = rifleGrp;
 
-  const mag      = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.11), gripMat);
-  mag.position.set(0, -0.12, -0.04);
-  mag.rotation.x = 0.2;
+  // 2. Vector SMG (Kompakt med langt magasin og lyddæmper)
+  const smgGrp = new THREE.Group();
+  const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.34), darkMetal);
+  const sSupp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+  sSupp.rotation.x = Math.PI / 2; sSupp.position.set(0, 0.01, -0.25);
+  const sMag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.07), grayMetal);
+  sMag.position.set(0, -0.15, -0.08); sMag.rotation.x = -0.15;
+  smgGrp.add(sBody, sSupp, sMag);
+  smgGrp.visible = false;
+  gunModels.SMG = smgGrp;
 
-  const scope    = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 12), darkMetal);
-  scope.rotation.x = Math.PI / 2;
-  scope.position.set(0, 0.09, -0.02);
+  // 3. Heavy Shotgun (Bredt løb + pump-greb)
+  const sgGrp = new THREE.Group();
+  const sgBody = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.54), darkMetal);
+  const sgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 12), grayMetal);
+  sgBarrel.rotation.x = Math.PI / 2; sgBarrel.position.set(0, 0.03, -0.38);
+  const sgPump = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.22), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+  sgPump.position.set(0, -0.03, -0.28);
+  sgGrp.add(sgBody, sgBarrel, sgPump);
+  sgGrp.visible = false;
+  gunModels.SHOTGUN = sgGrp;
 
-  gunBarrelMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.022, 0.026, 0.34, 12),
-    new THREE.MeshStandardMaterial({ color: WEAPONS.RIFLE.barrelColor, metalness: 0.6, roughness: 0.2 })
-  );
-  gunBarrelMesh.rotation.x = Math.PI / 2;
-  gunBarrelMesh.position.set(0, 0.02, -0.36);
+  // 4. Rail Sniper (Langt løb + stort kikkertsigte)
+  const snpGrp = new THREE.Group();
+  const snpBody = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.6), darkMetal);
+  const snpBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.58, 12), new THREE.MeshStandardMaterial({ color: 0xa855f7 }));
+  snpBarrel.rotation.x = Math.PI / 2; snpBarrel.position.set(0, 0.02, -0.5);
+  const snpScope = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.34, 14), darkMetal);
+  snpScope.rotation.x = Math.PI / 2; snpScope.position.set(0, 0.1, -0.05);
+  snpGrp.add(snpBody, snpBarrel, snpScope);
+  snpGrp.visible = false;
+  gunModels.SNIPER = snpGrp;
 
   muzzleFlashMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 8, 8),
     new THREE.MeshBasicMaterial({ color: 0xfef08a })
   );
-  muzzleFlashMesh.position.set(0, 0.02, -0.56);
+  muzzleFlashMesh.position.set(0, 0.02, -0.62);
   muzzleFlashMesh.visible = false;
 
-  gunGroup.add(receiver, stock, mag, scope, gunBarrelMesh, muzzleFlashMesh);
+  gunGroup.add(rifleGrp, smgGrp, sgGrp, snpGrp, muzzleFlashMesh);
   gunGroup.position.set(0.28, -0.25, -0.45);
   camera.add(gunGroup);
   scene.add(camera);
 
-  // =========================================================================
-  // DETALJERET 3D-KARAKTER TIL MODSTANDEREN
-  // =========================================================================
-  enemyMesh = buildCharacterMesh(myRole === "p1" ? 0xef4444 : 0x3b82f6);
-  scene.add(enemyMesh);
-
-  // Startpositioner
-  if (myRole === "p1") {
-    playerPos.set(-18, EYE_HEIGHT, -18);
-    yaw = -Math.PI * 0.75;
-  } else {
-    playerPos.set(18, EYE_HEIGHT, 18);
-    yaw = Math.PI * 0.25;
-  }
+  // Sæt egen startposition
+  const mySpawn = SPAWN_POINTS[myColorIdx % SPAWN_POINTS.length];
+  playerPos.set(mySpawn.x, EYE_HEIGHT, mySpawn.z);
+  yaw = mySpawn.yaw;
 
   setupControls(canvas);
   animate();
   startPositionSync();
-  if (myRole === "p1") startWeaponDropSpawner();
+  if (isHost) startWeaponDropSpawner();
 }
 
-function buildCharacterMesh(teamColor) {
+function buildCharacterMesh(name, colorIdx) {
+  const cObj = PLAYER_COLORS[colorIdx % PLAYER_COLORS.length];
   const group = new THREE.Group();
-  const armorMat = new THREE.MeshStandardMaterial({ color: teamColor, roughness: 0.4, metalness: 0.2 });
+  const armorMat = new THREE.MeshStandardMaterial({ color: cObj.hex, roughness: 0.35, metalness: 0.25 });
   const darkMat  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-  const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 });
+  const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 });
 
-  // Ben
   const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), darkMat);
   leftLeg.position.set(-0.18, 0.36, 0);
   leftLeg.userData.hitPart = "body";
@@ -442,12 +595,10 @@ function buildCharacterMesh(teamColor) {
   rightLeg.position.set(0.18, 0.36, 0);
   rightLeg.userData.hitPart = "body";
 
-  // Torso
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.38), armorMat);
   torso.position.set(0, 1.1, 0);
   torso.userData.hitPart = "body";
 
-  // Arme
   const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), armorMat);
   leftArm.position.set(-0.46, 1.12, -0.1);
   leftArm.rotation.x = 0.4;
@@ -458,7 +609,6 @@ function buildCharacterMesh(teamColor) {
   rightArm.rotation.x = 0.7;
   rightArm.userData.hitPart = "body";
 
-  // Hoved + Visir (Headshot-hitbox)
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), armorMat);
   head.position.set(0, 1.74, 0);
   head.userData.hitPart = "head";
@@ -467,16 +617,17 @@ function buildCharacterMesh(teamColor) {
   visor.position.set(0, 1.76, -0.21);
   visor.userData.hitPart = "head";
 
-  // Våben i hånden
   const enemyGun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.65), darkMat);
   enemyGun.position.set(0.42, 1.15, -0.45);
 
-  group.add(leftLeg, rightLeg, torso, leftArm, rightArm, head, visor, enemyGun);
+  const nameSprite = createNameTagSprite(name, cObj.css);
+
+  group.add(leftLeg, rightLeg, torso, leftArm, rightArm, head, visor, enemyGun, nameSprite);
   return group;
 }
 
 // =========================================================================
-// STYRING, SKUD & GRANATER
+// STYRING, FULDAUTOMATISK ILD & GRANATER
 // =========================================================================
 function setupControls(canvas) {
   const lockOverlay = document.getElementById("pointer-lock-overlay");
@@ -487,8 +638,11 @@ function setupControls(canvas) {
   document.addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement === canvas) {
       lockOverlay.classList.add("hidden");
-    } else if (!roomCache || roomCache.status === "playing") {
-      lockOverlay.classList.remove("hidden");
+    } else {
+      isMouseDown = false;
+      if (!roomCache || roomCache.status === "playing") {
+        lockOverlay.classList.remove("hidden");
+      }
     }
   });
 
@@ -502,7 +656,7 @@ function setupControls(canvas) {
   document.addEventListener("keydown", (e) => {
     keys[e.code] = true;
     if (e.code === "Space" && canJump && !isDead) {
-      velY = 8.4;
+      velY = 8.6;
       canJump = false;
     }
     if (e.code === "KeyG" && document.pointerLockElement === canvas && !isDead) {
@@ -513,8 +667,15 @@ function setupControls(canvas) {
 
   document.addEventListener("mousedown", (e) => {
     if (document.pointerLockElement !== canvas || isDead) return;
-    if (e.button === 0) shootWeapon();
+    if (e.button === 0) {
+      isMouseDown = true;
+      shootWeapon();
+    }
     if (e.button === 2) throwGrenade();
+  });
+
+  document.addEventListener("mouseup", (e) => {
+    if (e.button === 0) isMouseDown = false;
   });
 
   document.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -531,7 +692,10 @@ function equipWeapon(weaponKey) {
   const w = WEAPONS[weaponKey] || WEAPONS.RIFLE;
   document.getElementById("hud-weapon-name").textContent = w.name;
   document.getElementById("hud-weapon-name").style.background = "#" + w.color.toString(16).padStart(6, "0");
-  if (gunBarrelMesh) gunBarrelMesh.material.color.setHex(w.barrelColor);
+
+  Object.keys(gunModels).forEach(k => {
+    gunModels[k].visible = (k === weaponKey);
+  });
 }
 
 function shootWeapon() {
@@ -541,16 +705,28 @@ function shootWeapon() {
   lastShotTime = now;
 
   SFX.shoot(currentWeapon);
-  gunRecoilOffset = 0.09;
+  gunRecoilOffset = w.recoil;
   muzzleFlashMesh.visible = true;
-  setTimeout(() => { muzzleFlashMesh.visible = false; }, 55);
-
-  let totalDamageDealt = 0;
-  let anyHeadshot = false;
+  setTimeout(() => { muzzleFlashMesh.visible = false; }, 45);
 
   const forwardDir = new THREE.Vector3();
   camera.getWorldDirection(forwardDir);
   const muzzleOrigin = playerPos.clone().add(new THREE.Vector3(0, -0.14, 0)).addScaledVector(forwardDir, 0.7);
+
+  // Saml alle aktive modstanderes meshes til raycasting
+  const targetMeshes = [];
+  for (const [pid, obj] of Object.entries(remotePlayers)) {
+    if (obj.mesh.visible) {
+      obj.mesh.traverse(child => {
+        if (child.isMesh && child.userData.hitPart) {
+          child.userData.ownerId = pid;
+          targetMeshes.push(child);
+        }
+      });
+    }
+  }
+
+  const damageMap = {}; // { targetPlayerId: { dmg, isHead } }
 
   for (let i = 0; i < w.pellets; i++) {
     const spreadX = (Math.random() - 0.5) * w.spread;
@@ -559,15 +735,19 @@ function shootWeapon() {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(new THREE.Vector2(spreadX, spreadY), camera);
 
-    const endPt = playerPos.clone().addScaledVector(raycaster.ray.direction, 55);
-    const hits = raycaster.intersectObjects(enemyMesh.children, true);
+    const endPt = playerPos.clone().addScaledVector(raycaster.ray.direction, 65);
+    const hits = raycaster.intersectObjects(targetMeshes, false);
 
-    if (hits.length > 0 && enemyMesh.visible) {
-      const isHead = hits[0].object.userData.hitPart === "head";
+    if (hits.length > 0) {
+      const hitMesh = hits[0].object;
+      const targetId = hitMesh.userData.ownerId;
+      const isHead = hitMesh.userData.hitPart === "head";
       const dmg = Math.round(w.damage * (isHead ? w.headshotMult : 1));
-      totalDamageDealt += dmg;
-      if (isHead) anyHeadshot = true;
       endPt.copy(hits[0].point);
+
+      if (!damageMap[targetId]) damageMap[targetId] = { dmg: 0, isHead: false };
+      damageMap[targetId].dmg += dmg;
+      if (isHead) damageMap[targetId].isHead = true;
     }
 
     // Synligt 3D-skudspor
@@ -575,15 +755,19 @@ function shootWeapon() {
     const lineMat = new THREE.LineBasicMaterial({ color: w.color });
     const laser = new THREE.Line(lineGeo, lineMat);
     scene.add(laser);
-    setTimeout(() => scene.remove(laser), 75);
+    setTimeout(() => scene.remove(laser), 70);
   }
 
-  if (totalDamageDealt > 0) {
+  const hitIds = Object.keys(damageMap);
+  if (hitIds.length > 0) {
     SFX.hit();
     const hm = document.getElementById("hitmarker");
     hm.classList.add("active");
-    setTimeout(() => hm.classList.remove("active"), 130);
-    applyDamageToOpponent(totalDamageDealt, anyHeadshot ? "HEADSHOT" : w.name);
+    setTimeout(() => hm.classList.remove("active"), 110);
+
+    for (const tid of hitIds) {
+      applyDamageToPlayer(tid, damageMap[tid].dmg, damageMap[tid].isHead ? "HEADSHOT" : w.name);
+    }
   }
 }
 
@@ -600,40 +784,33 @@ function throwGrenade() {
 
   const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.16, 12, 12),
-    new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.5 })
+    new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.6 })
   );
   mesh.position.copy(playerPos).addScaledVector(dir, 0.8);
   scene.add(mesh);
 
-  const velocity = dir.multiplyScalar(17);
-  velocity.y += 4.5;
+  const velocity = dir.multiplyScalar(19);
+  velocity.y += 4.8;
 
-  activeGrenades.push({
-    mesh,
-    vel: velocity,
-    timer: 2.1
-  });
+  activeGrenades.push({ mesh, vel: velocity, timer: 2.1 });
 }
 
 function updateGrenades(dt) {
   for (let i = activeGrenades.length - 1; i >= 0; i--) {
     const g = activeGrenades[i];
     g.timer -= dt;
-    g.vel.y -= 20 * dt;
-
+    g.vel.y -= 21 * dt;
     g.mesh.position.addScaledVector(g.vel, dt);
 
-    // Bounce på gulvet
     if (g.mesh.position.y < 0.16) {
       g.mesh.position.y = 0.16;
-      g.vel.y *= -0.5;
-      g.vel.x *= 0.7;
-      g.vel.z *= 0.7;
+      g.vel.y *= -0.52;
+      g.vel.x *= 0.72;
+      g.vel.z *= 0.72;
     }
 
-    // Bounce på ydervægge
-    if (Math.abs(g.mesh.position.x) > 23) g.vel.x *= -0.7;
-    if (Math.abs(g.mesh.position.z) > 23) g.vel.z *= -0.7;
+    if (Math.abs(g.mesh.position.x) > 35) g.vel.x *= -0.7;
+    if (Math.abs(g.mesh.position.z) > 35) g.vel.z *= -0.7;
 
     if (g.timer <= 0) {
       explodeGrenade(g.mesh.position.clone());
@@ -646,40 +823,37 @@ function updateGrenades(dt) {
 function explodeGrenade(pos) {
   SFX.explosion();
 
-  // Visuel eksplosionskugle
   const boom = new THREE.Mesh(
-    new THREE.SphereGeometry(4.5, 16, 16),
+    new THREE.SphereGeometry(5.5, 16, 16),
     new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.65 })
   );
   boom.position.copy(pos);
   scene.add(boom);
-  setTimeout(() => scene.remove(boom), 220);
+  setTimeout(() => scene.remove(boom), 230);
 
-  // Tjek om modstanderen er inden for eksplosionsradius (6 meter)
-  if (enemyMesh && enemyMesh.visible) {
-    const dist = pos.distanceTo(enemyMesh.position.clone().add(new THREE.Vector3(0, 1, 0)));
-    if (dist < 6.5) {
-      const dmg = Math.round(90 * (1 - dist / 6.5));
+  // Skad alle modstandere inden for 7.5 meter
+  for (const [pid, obj] of Object.entries(remotePlayers)) {
+    if (!obj.mesh.visible) continue;
+    const dist = pos.distanceTo(obj.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)));
+    if (dist < 7.5) {
+      const dmg = Math.round(95 * (1 - dist / 7.5));
       if (dmg > 5) {
         SFX.hit();
-        applyDamageToOpponent(dmg, "GRANAT");
+        applyDamageToPlayer(pid, dmg, "GRANAT");
       }
     }
   }
 }
 
 // =========================================================================
-// VÅBEN-DROPS PÅ MAPPET (Maks 2 ad gangen!)
+// VÅBEN-DROPS PÅ MAPPET (Maks 3 ad gangen!)
 // =========================================================================
 function startWeaponDropSpawner() {
   const dropTypes = ["SMG", "SHOTGUN", "SNIPER"];
   setInterval(async () => {
     if (!roomCache || roomCache.status !== "playing") return;
     const currentDrops = roomCache.drops || {};
-    const activeKeys = Object.keys(currentDrops);
-
-    // Maks 2 drops på banen på samme tid, så hele mappet ikke bliver fyldt!
-    if (activeKeys.length >= 2) return;
+    if (Object.keys(currentDrops).length >= 3) return;
 
     const freeSpots = DROP_SPOTS.filter(s => !currentDrops[s.id]);
     if (freeSpots.length === 0) return;
@@ -690,27 +864,25 @@ function startWeaponDropSpawner() {
     await update(ref(db, "shooter_rooms/" + currentRoom + "/drops"), {
       [chosenSpot.id]: chosenWeapon
     });
-  }, 13000);
+  }, 11000);
 }
 
 function syncDropMeshes(dropsObj) {
   const drops = dropsObj || {};
-  // Fjern opsamlede kasser
   for (const spotId of Object.keys(dropMeshes)) {
     if (!drops[spotId]) {
       scene.remove(dropMeshes[spotId]);
       delete dropMeshes[spotId];
     }
   }
-  // Tilføj nye kasser
   for (const [spotId, weaponType] of Object.entries(drops)) {
     if (!dropMeshes[spotId]) {
       const spot = DROP_SPOTS.find(s => s.id === spotId);
       if (!spot) continue;
       const wColor = WEAPONS[weaponType]?.color || 0xfacc15;
       const box = new THREE.Mesh(
-        new THREE.BoxGeometry(0.65, 0.65, 0.65),
-        new THREE.MeshStandardMaterial({ color: wColor, emissive: wColor, emissiveIntensity: 0.45 })
+        new THREE.BoxGeometry(0.7, 0.7, 0.7),
+        new THREE.MeshStandardMaterial({ color: wColor, emissive: wColor, emissiveIntensity: 0.5 })
       );
       box.position.set(spot.x, spot.y, spot.z);
       box.userData.weaponType = weaponType;
@@ -723,7 +895,7 @@ function syncDropMeshes(dropsObj) {
 async function checkDropPickup() {
   for (const [spotId, mesh] of Object.entries(dropMeshes)) {
     const dist = new THREE.Vector2(playerPos.x - mesh.position.x, playerPos.z - mesh.position.z).length();
-    if (dist < 1.35 && Math.abs(playerPos.y - EYE_HEIGHT - (mesh.position.y - 0.5)) < 1.5) {
+    if (dist < 1.4 && Math.abs(playerPos.y - EYE_HEIGHT - (mesh.position.y - 0.5)) < 1.6) {
       const weaponType = mesh.userData.weaponType;
       SFX.pickup();
       equipWeapon(weaponType);
@@ -744,23 +916,24 @@ async function checkDropPickup() {
 // =========================================================================
 // SKADE, RESPAWN & FIREBASE SYNKRONISERING
 // =========================================================================
-async function applyDamageToOpponent(dmg, sourceLabel) {
-  if (!roomCache) return;
-  const oppRole = myRole === "p1" ? "p2" : "p1";
-  const currentOppHp = roomCache[oppRole].hp ?? 100;
-  if (currentOppHp <= 0) return;
+async function applyDamageToPlayer(targetId, dmg, sourceLabel) {
+  if (!roomCache || !roomCache.players || !roomCache.players[targetId]) return;
+  const targetData = roomCache.players[targetId];
+  const currentTargetHp = targetData.hp ?? 100;
+  if (currentTargetHp <= 0) return;
 
-  const newHp = Math.max(0, currentOppHp - dmg);
-  const updates = { [`${oppRole}/hp`]: newHp };
+  const newHp = Math.max(0, currentTargetHp - dmg);
+  const updates = { [`players/${targetId}/hp`]: newHp };
 
   if (newHp === 0) {
-    const newKills = (roomCache[myRole].kills || 0) + 1;
-    updates[`${myRole}/kills`] = newKills;
-    updates["lastKillMsg"] = `${myName} eliminerede ${roomCache[oppRole].name} (${sourceLabel})!`;
+    const myCurrentKills = roomCache.players[myId]?.kills || 0;
+    const newKills = myCurrentKills + 1;
+    updates[`players/${myId}/kills`] = newKills;
+    updates["lastKillMsg"] = `${myName} eliminerede ${targetData.name} (${sourceLabel})!`;
 
     if (newKills >= targetKills) {
       updates["status"] = "finished";
-      updates["winner"] = myRole;
+      updates["winnerId"] = myId;
     }
   }
 
@@ -769,6 +942,7 @@ async function applyDamageToOpponent(dmg, sourceLabel) {
 
 function respawnMe() {
   isDead = true;
+  isMouseDown = false;
   setTimeout(async () => {
     isDead = false;
     myHp = 100;
@@ -776,13 +950,12 @@ function respawnMe() {
     document.getElementById("hud-grenades").textContent = grenadesLeft;
     equipWeapon("RIFLE");
 
-    if (myRole === "p1") {
-      playerPos.set(-18, EYE_HEIGHT, -18);
-    } else {
-      playerPos.set(18, EYE_HEIGHT, 18);
-    }
+    const sp = SPAWN_POINTS[Math.floor(Math.random() * SPAWN_POINTS.length)];
+    playerPos.set(sp.x, EYE_HEIGHT, sp.z);
+    yaw = sp.yaw;
     updateHpUI(100);
-    await update(ref(db, "shooter_rooms/" + currentRoom + "/" + myRole), {
+
+    await update(ref(db, `shooter_rooms/${currentRoom}/players/${myId}`), {
       hp: 100,
       x: playerPos.x,
       y: playerPos.y,
@@ -805,7 +978,31 @@ function listenToArena(code) {
     const data = snap.val();
     if (!data) return;
     roomCache = data;
-    targetKills = data.targetKills || 5;
+    targetKills = data.targetKills || 10;
+    const playersObj = data.players || {};
+
+    // Opdater venterum-liste
+    if (data.status === "waiting") {
+      const pList = Object.entries(playersObj);
+      document.getElementById("lobby-player-count").textContent = pList.length;
+      const listEl = document.getElementById("lobby-players-list");
+      listEl.innerHTML = "";
+      pList.forEach(([pid, pData]) => {
+        const cObj = PLAYER_COLORS[(pData.colorIdx || 0) % PLAYER_COLORS.length];
+        const chip = document.createElement("div");
+        chip.className = "lobby-player-chip";
+        chip.innerHTML = `<span class="chip-dot" style="background:${cObj.css};"></span><span>${pData.name}${pid === data.hostId ? " 👑" : ""}</span>`;
+        listEl.appendChild(chip);
+      });
+
+      if (isHost) {
+        document.getElementById("host-start-btn").classList.remove("hidden");
+        document.getElementById("guest-wait-msg").classList.add("hidden");
+      } else {
+        document.getElementById("host-start-btn").classList.add("hidden");
+        document.getElementById("guest-wait-msg").classList.remove("hidden");
+      }
+    }
 
     if (data.status === "playing" || data.status === "finished") {
       mainHeader.classList.add("hidden");
@@ -814,35 +1011,63 @@ function listenToArena(code) {
       gameContainer.classList.remove("hidden");
       init3DArena();
 
-      document.getElementById("hud-p1-name").textContent = data.p1.name;
-      document.getElementById("hud-p1-kills").textContent = data.p1.kills || 0;
-      document.getElementById("hud-p2-name").textContent = data.p2.name;
-      document.getElementById("hud-p2-kills").textContent = data.p2.kills || 0;
+      // Opdater live Leaderboard HUD (sorteret efter flest kills)
+      const sortedPlayers = Object.entries(playersObj).sort((a, b) => (b[1].kills || 0) - (a[1].kills || 0));
+      const lbEl = document.getElementById("hud-leaderboard");
+      lbEl.innerHTML = "";
+      sortedPlayers.forEach(([pid, pData]) => {
+        const cObj = PLAYER_COLORS[(pData.colorIdx || 0) % PLAYER_COLORS.length];
+        const pill = document.createElement("div");
+        pill.className = "score-pill";
+        pill.innerHTML = `<span class="chip-dot" style="background:${cObj.css};"></span><span>${pData.name}</span><strong>${pData.kills || 0}</strong>`;
+        lbEl.appendChild(pill);
+      });
+
       document.getElementById("hud-target-kills").textContent = targetKills;
       document.getElementById("hud-code").textContent = code;
 
       syncDropMeshes(data.drops);
 
-      const serverMyHp = data[myRole].hp ?? 100;
-      if (serverMyHp < myHp) {
-        SFX.hurt();
-        const flash = document.getElementById("damage-flash");
-        flash.classList.add("active");
-        setTimeout(() => flash.classList.remove("active"), 180);
-      }
-      myHp = serverMyHp;
-      updateHpUI(myHp);
+      // Tjek mit eget HP
+      const meData = playersObj[myId];
+      if (meData) {
+        const serverMyHp = meData.hp ?? 100;
+        if (serverMyHp < myHp) {
+          SFX.hurt();
+          const flash = document.getElementById("damage-flash");
+          flash.classList.add("active");
+          setTimeout(() => flash.classList.remove("active"), 180);
+        }
+        myHp = serverMyHp;
+        updateHpUI(myHp);
 
-      if (myHp <= 0 && !isDead && data.status === "playing") {
-        respawnMe();
+        if (myHp <= 0 && !isDead && data.status === "playing") {
+          respawnMe();
+        }
       }
 
-      const oppRole = myRole === "p1" ? "p2" : "p1";
-      const opp = data[oppRole];
-      if (opp) {
-        enemyTargetPos.set(opp.x || 0, (opp.y || EYE_HEIGHT) - EYE_HEIGHT, opp.z || 0);
-        enemyTargetRotY = opp.ry || 0;
-        if (enemyMesh) enemyMesh.visible = (opp.hp ?? 100) > 0;
+      // Synkroniser alle andre spillere i 3D-arenaen
+      for (const pid of Object.keys(remotePlayers)) {
+        if (!playersObj[pid]) {
+          scene.remove(remotePlayers[pid].mesh);
+          delete remotePlayers[pid];
+        }
+      }
+
+      for (const [pid, pData] of Object.entries(playersObj)) {
+        if (pid === myId) continue;
+        if (!remotePlayers[pid]) {
+          const mesh = buildCharacterMesh(pData.name, pData.colorIdx || 1);
+          scene.add(mesh);
+          remotePlayers[pid] = {
+            mesh,
+            targetPos: new THREE.Vector3(pData.x || 0, (pData.y || EYE_HEIGHT) - EYE_HEIGHT, pData.z || 0),
+            targetRotY: pData.ry || 0
+          };
+        }
+        remotePlayers[pid].targetPos.set(pData.x || 0, (pData.y || EYE_HEIGHT) - EYE_HEIGHT, pData.z || 0);
+        remotePlayers[pid].targetRotY = pData.ry || 0;
+        remotePlayers[pid].mesh.visible = (pData.hp ?? 100) > 0;
       }
 
       if (data.lastKillMsg && data.lastKillMsg !== lastKillShown) {
@@ -858,10 +1083,19 @@ function listenToArena(code) {
       document.exitPointerLock();
       document.getElementById("pointer-lock-overlay").classList.add("hidden");
       const modal = document.getElementById("gameover-modal");
-      const iWon = data.winner === myRole;
-      document.getElementById("gameover-title").textContent = iWon ? "DU VANDT KAMPEN! 🏆" : "DU TABTE KAMPEN! 💀";
-      document.getElementById("gameover-score").textContent =
-        `${data.p1.name}: ${data.p1.kills}  —  ${data.p2.name}: ${data.p2.kills}`;
+      const iWon = data.winnerId === myId;
+      const winnerName = playersObj[data.winnerId]?.name || "Vinderen";
+      document.getElementById("gameover-title").textContent = iWon ? "DU VANDT KAMPEN! 🏆" : `${winnerName.toUpperCase()} VANDT! 💀`;
+
+      const standingsEl = document.getElementById("gameover-score");
+      standingsEl.innerHTML = "";
+      const sorted = Object.entries(playersObj).sort((a, b) => (b[1].kills || 0) - (a[1].kills || 0));
+      sorted.forEach(([, pData], idx) => {
+        const row = document.createElement("div");
+        row.className = "standing-row";
+        row.innerHTML = `<span>#${idx + 1} ${pData.name}</span><span>${pData.kills || 0} kills</span>`;
+        standingsEl.appendChild(row);
+      });
       modal.classList.remove("hidden");
     }
   });
@@ -870,7 +1104,7 @@ function listenToArena(code) {
 function startPositionSync() {
   setInterval(() => {
     if (!roomCache || roomCache.status !== "playing" || isDead) return;
-    update(ref(db, "shooter_rooms/" + currentRoom + "/" + myRole), {
+    update(ref(db, `shooter_rooms/${currentRoom}/players/${myId}`), {
       x: Number(playerPos.x.toFixed(2)),
       y: Number(playerPos.y.toFixed(2)),
       z: Number(playerPos.z.toFixed(2)),
@@ -880,17 +1114,15 @@ function startPositionSync() {
 }
 
 // =========================================================================
-// GAME LOOP: ÆGTE 3D-KOLLISION (STÅ PÅ KASSER) + BEVÆGELSE
+// GAME LOOP
 // =========================================================================
 const clock = new THREE.Clock();
 
 function checkHorizontalCollision(nx, nz, feetY) {
   const r = 0.42;
   for (const c of colliders) {
-    // Ignorer kasser, som spillerens fødder allerede står oven på
     if (feetY >= c.maxY - 0.08) continue;
     if (feetY + EYE_HEIGHT <= c.minY) continue;
-
     if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
       return true;
     }
@@ -914,9 +1146,16 @@ function getGroundHeightUnderPlayer(px, pz, currentFeetY) {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  const locked = document.pointerLockElement === document.getElementById("arena-canvas");
 
-  if (!isDead && document.pointerLockElement === document.getElementById("arena-canvas")) {
-    const speed = 9.8;
+  // Fuldautomatisk skydning så længe museknappen holdes nede!
+  if (locked && !isDead && isMouseDown) {
+    const w = WEAPONS[currentWeapon] || WEAPONS.RIFLE;
+    if (w.auto) shootWeapon();
+  }
+
+  if (!isDead && locked) {
+    const speed = 10.2;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const move = new THREE.Vector3();
@@ -934,7 +1173,6 @@ function animate() {
     if (!checkHorizontalCollision(nextX, playerPos.z, feetY)) playerPos.x = nextX;
     if (!checkHorizontalCollision(playerPos.x, nextZ, feetY)) playerPos.z = nextZ;
 
-    // Tyngdekraft & landing oven på kasser/gulv
     velY -= 22 * dt;
     playerPos.y += velY * dt;
 
@@ -950,7 +1188,6 @@ function animate() {
     checkDropPickup();
   }
 
-  // Roter våbendrops på banen
   const t = performance.now() * 0.002;
   for (const mesh of Object.values(dropMeshes)) {
     mesh.rotation.y = t;
@@ -959,9 +1196,8 @@ function animate() {
 
   updateGrenades(dt);
 
-  // Våben-rekyl tilbage til normal
   if (gunGroup) {
-    gunRecoilOffset *= 0.8;
+    gunRecoilOffset *= 0.78;
     gunGroup.position.z = -0.45 + gunRecoilOffset;
   }
 
@@ -969,9 +1205,9 @@ function animate() {
   const euler = new THREE.Euler(pitch, yaw, 0, "YXZ");
   camera.quaternion.setFromEuler(euler);
 
-  if (enemyMesh) {
-    enemyMesh.position.lerp(enemyTargetPos, 0.25);
-    enemyMesh.rotation.y = enemyTargetRotY;
+  for (const obj of Object.values(remotePlayers)) {
+    obj.mesh.position.lerp(obj.targetPos, 0.25);
+    obj.mesh.rotation.y = obj.targetRotY;
   }
 
   renderer.render(scene, camera);
