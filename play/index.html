@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hvem er hvem? · NFCMedia Play</title>
+  <title>Play · NFCMedia</title>
   <link rel="icon" href="../assets/favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,9 +26,52 @@
   </header>
 
   <main class="game-viewport">
-    <!-- SKÆRM 1: LOBBY START & SETTINGS -->
-    <section id="lobby-screen" class="center-panel">
+    <!-- SKÆRM 0: FORSIDE MED VALG AF MINIGAMES -->
+    <section id="hub-screen" class="center-panel">
       <div class="play-card">
+        <p class="lead" style="text-align:center;">NFCMEDIA ARCADE · 1V1</p>
+        <h1 class="game-logo-title">VÆLG MINIGAME</h1>
+        <p class="box-sub" style="text-align:center; margin-bottom:28px;">
+          Spil 1v1 mod en ven direkte i browseren med lobbykode.
+        </p>
+
+        <div class="games-hub-grid">
+          <!-- SPIL 1: HVEM ER HVEM -->
+          <div class="game-tile" id="select-guesswho-btn">
+            <div class="game-tile-badge live">1V1 · KLAR</div>
+            <div class="game-tile-icon">🕵️</div>
+            <h3>HVEM ER HVEM?</h3>
+            <p>Stil spørgsmål, vip brikkerne ned på brættet og gæt modstanderens hemmelige person.</p>
+            <span class="btn-primary" style="display:inline-block; margin-top:auto;">SPIL NU</span>
+          </div>
+
+          <!-- SPIL 2: KOMMER SNART -->
+          <div class="game-tile coming-soon">
+            <div class="game-tile-badge">SNART</div>
+            <div class="game-tile-icon">🚢</div>
+            <h3>SÆNKE SLAGSKIBE</h3>
+            <p>Placer dine skibe og skyd modstanderens flåde i sænk tur for tur.</p>
+            <span class="btn-secondary" style="display:inline-block; margin-top:auto; opacity:0.6;">UNDER UDVIKLING</span>
+          </div>
+
+          <!-- SPIL 3: KOMMER SNART -->
+          <div class="game-tile coming-soon">
+            <div class="game-tile-badge">SNART</div>
+            <div class="game-tile-icon">🎨</div>
+            <h3>TEGN & GÆT</h3>
+            <p>Tegn et hemmeligt ord på 30 sekunder, mens din ven gætter i chatten.</p>
+            <span class="btn-secondary" style="display:inline-block; margin-top:auto; opacity:0.6;">UNDER UDVIKLING</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKÆRM 1: LOBBY START & SETTINGS -->
+    <section id="lobby-screen" class="center-panel hidden">
+      <div class="play-card">
+        <div style="margin-bottom:10px;">
+          <button id="back-to-hub-btn" class="btn-secondary" style="padding:8px 14px; font-size:11px;">← ALLE SPIL</button>
+        </div>
         <p class="lead" style="text-align:center;">NFCMEDIA PLAY · 1V1</p>
         <h1 class="game-logo-title">HVEM ER HVEM?</h1>
 
@@ -87,7 +130,7 @@
         <h2>DEL DENNE KODE MED DIN VEN:</h2>
         <div class="code-display" id="display-room-code">----</div>
         <p id="waiting-settings-info" class="box-sub"></p>
-        <button id="copy-link-btn" class="btn-secondary">KOPIER INVITATIONSLINK</button>
+        <button id="copy-link-btn" class="btn-secondary">KOPIER LOBBYKODE</button>
         <p id="copy-feedback" class="copy-feedback"></p>
       </div>
     </section>
@@ -115,7 +158,6 @@
 
     <!-- SKÆRM 4: DET FYSISKE SPILLEBRÆT -->
     <section id="game-screen" class="board-arena hidden">
-      <!-- TOP HUD -->
       <div class="top-hud">
         <div class="hud-players">
           <span class="player-pill blue-dot"><span id="hud-p1-name">Spiller 1</span> <strong id="hud-p1-score">0</strong></span>
@@ -143,21 +185,18 @@
         <button id="end-turn-btn" class="end-turn-btn">Giv tur videre ➔</button>
       </div>
 
-      <!-- HOVEDARENA: BRÆTTER I MIDTEN + DIN PERSON TIL HØJRE -->
+      <!-- HOVEDARENA -->
       <div class="arena-layout">
         <div class="boards-column">
-          <!-- MODSTANDERENS RØDE BRÆT (Øverst) -->
           <div class="plastic-board red-board">
             <div id="opponent-board-grid" class="flaps-grid opponent-flaps"></div>
           </div>
 
-          <!-- DIT BLÅ BRÆT (Nederst) -->
           <div class="plastic-board blue-board">
             <div id="my-board-grid" class="flaps-grid my-flaps"></div>
           </div>
         </div>
 
-        <!-- HØJRE SIDEBAR: DIN PERSON + KNAPPER -->
         <aside class="right-sidebar">
           <div class="sidebar-card">
             <span class="sidebar-pill">Din person</span>
