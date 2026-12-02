@@ -38,7 +38,6 @@
         </div>
 
         <div class="lobby-actions">
-          <!-- OPRET LOBBY MED SETTINGS -->
           <div class="action-box">
             <h3>OPRET NY LOBBY</h3>
             <p class="box-sub">Du er lobby-leader og vælger reglerne.</p>
@@ -68,7 +67,6 @@
 
           <div class="action-divider">ELLER</div>
 
-          <!-- JOIN LOBBY -->
           <div class="action-box">
             <h3>JOIN LOBBY</h3>
             <p class="box-sub">Indtast den 4-tegns kode fra din ven.</p>
@@ -117,7 +115,7 @@
 
     <!-- SKÆRM 4: DET FYSISKE SPILLEBRÆT -->
     <section id="game-screen" class="board-arena hidden">
-      <!-- TOP HUD (Som på billedet) -->
+      <!-- TOP HUD -->
       <div class="top-hud">
         <div class="hud-players">
           <span class="player-pill blue-dot"><span id="hud-p1-name">Spiller 1</span> <strong id="hud-p1-score">0</strong></span>
@@ -132,7 +130,17 @@
         <div class="hud-right-badges">
           <span class="hud-tag" id="hud-round-label">RUNDE 1</span>
           <span class="hud-tag" id="hud-room-code">----</span>
+          <button id="sound-toggle-btn" class="hud-tag sound-btn" title="Lyd til/fra">🔊</button>
         </div>
+      </div>
+
+      <!-- TUR-BANNER -->
+      <div id="turn-banner" class="turn-banner my-turn">
+        <div class="turn-info">
+          <span class="turn-pulse"></span>
+          <span id="turn-status-label">DIN TUR — Stil et spørgsmål og læg brikker ned</span>
+        </div>
+        <button id="end-turn-btn" class="end-turn-btn">Giv tur videre ➔</button>
       </div>
 
       <!-- HOVEDARENA: BRÆTTER I MIDTEN + DIN PERSON TIL HØJRE -->
