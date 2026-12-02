@@ -118,40 +118,22 @@ document.getElementById("sound-toggle-btn").addEventListener("click", (e) => {
 });
 
 // =========================================================================
-// 30 KARAKTERER
+// 30 KARAKTERER MED NORMALE DANSKE NAVNE & ENSARTET STIL
 // =========================================================================
-const ALL_CHARACTERS = [
-  { id: 1,  name: "Tristan",      img: "../assets/portrait.jpg" },
-  { id: 2,  name: "Kamera-Mads",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Mads" },
-  { id: 3,  name: "Sofie",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Sofie" },
-  { id: 4,  name: "Drone-Kasper", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Kasper" },
-  { id: 5,  name: "Lyd-Emil",     img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Emil" },
-  { id: 6,  name: "NEXT-Lærer",   img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Laerer" },
-  { id: 7,  name: "Ida",          img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Ida" },
-  { id: 8,  name: "Gaffer-Noah",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Noah" },
-  { id: 9,  name: "Praktikanten", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Praktikant" },
-  { id: 10, name: "Karsten",      img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Karsten" },
-  { id: 11, name: "Sony-Nørden",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Sony" },
-  { id: 12, name: "Kaffe-Kongen", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Kaffe" },
-  { id: 13, name: "Freja",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Freja" },
-  { id: 14, name: "Lucas",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Lucas" },
-  { id: 15, name: "Oliver",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Oliver" },
-  { id: 16, name: "Emma",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Emma" },
-  { id: 17, name: "William",      img: "https://api.dicebear.com/9.x/avataaars/svg?seed=William" },
-  { id: 18, name: "Clara",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Clara" },
-  { id: 19, name: "Malthe",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Malthe" },
-  { id: 20, name: "Alma",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Alma" },
-  { id: 21, name: "Oscar",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Oscar" },
-  { id: 22, name: "Agnes",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Agnes" },
-  { id: 23, name: "Victor",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Victor" },
-  { id: 24, name: "Ella",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Ella" },
-  { id: 25, name: "Anton",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Anton" },
-  { id: 26, name: "Nora",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Nora" },
-  { id: 27, name: "Alfred",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Alfred" },
-  { id: 28, name: "Ida-Marie",    img: "https://api.dicebear.com/9.x/avataaars/svg?seed=IdaMarie" },
-  { id: 29, name: "Carl",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Carl" },
-  { id: 30, name: "Luna",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Luna" }
+const NAMES = [
+  "Mikkel", "Sofie", "Lucas", "Emma", "Oliver",
+  "Freja", "William", "Alma", "Noah", "Clara",
+  "Oscar", "Ida", "Malthe", "Ella", "Emil",
+  "Agnes", "Victor", "Nora", "Alfred", "Luna",
+  "Carl", "Maja", "Anton", "Laura", "Kasper",
+  "Astrid", "Mads", "Anna", "Frederik", "Mathilde"
 ];
+
+const ALL_CHARACTERS = NAMES.map((name, index) => ({
+  id: index + 1,
+  name: name,
+  img: `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(name)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
+}));
 
 // State
 let currentRoom = null;
@@ -166,6 +148,7 @@ let lastResultRound = null;
 let lastPickRound = null;
 
 // Screens
+const hubScreen     = document.getElementById("hub-screen");
 const lobbyScreen   = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
 const pickScreen    = document.getElementById("pick-screen");
@@ -174,9 +157,24 @@ const errorMsg      = document.getElementById("lobby-error");
 const nameInput     = document.getElementById("player-name");
 const codeInput     = document.getElementById("room-code-input");
 
+function showOnlyScreen(screenEl) {
+  [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach(s => s.classList.add("hidden"));
+  screenEl.classList.remove("hidden");
+}
+
+// Navigation mellem spilvælger-forsiden og lobby
+document.getElementById("select-guesswho-btn").addEventListener("click", () => {
+  showOnlyScreen(lobbyScreen);
+});
+
+document.getElementById("back-to-hub-btn").addEventListener("click", () => {
+  showOnlyScreen(hubScreen);
+});
+
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("code")) {
   codeInput.value = urlParams.get("code").toUpperCase();
+  showOnlyScreen(lobbyScreen);
 }
 
 function generateRoomCode() {
@@ -188,18 +186,11 @@ function generateRoomCode() {
   return code;
 }
 
-function showOnlyScreen(screenEl) {
-  [lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach(s => s.classList.add("hidden"));
-  screenEl.classList.remove("hidden");
-}
-
 // =========================================================================
 // 1. OPRET LOBBY
 // =========================================================================
 document.getElementById("create-btn").addEventListener("click", async () => {
-  try {
-    getAudioContext();
-  } catch (e) {}
+  try { getAudioContext(); } catch (e) {}
 
   myName = nameInput.value.trim() || "Spiller 1";
   const charCount = Number(document.getElementById("setting-count").value);
@@ -232,10 +223,7 @@ document.getElementById("create-btn").addEventListener("click", async () => {
   listenToRoom(code);
 });
 
-// Kopier selve 4-tegns koden
-const copyBtn = document.getElementById("copy-link-btn");
-copyBtn.textContent = "KOPIER LOBBYKODE";
-copyBtn.addEventListener("click", () => {
+document.getElementById("copy-link-btn").addEventListener("click", () => {
   navigator.clipboard.writeText(currentRoom);
   document.getElementById("copy-feedback").textContent = `Koden ${currentRoom} er kopieret!`;
 });
@@ -244,9 +232,7 @@ copyBtn.addEventListener("click", () => {
 // 2. JOIN LOBBY
 // =========================================================================
 document.getElementById("join-btn").addEventListener("click", async () => {
-  try {
-    getAudioContext();
-  } catch (e) {}
+  try { getAudioContext(); } catch (e) {}
 
   errorMsg.textContent = "";
   myName = nameInput.value.trim() || "Spiller 2";
