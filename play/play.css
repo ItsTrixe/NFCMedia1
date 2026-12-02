@@ -1,25 +1,51 @@
 .hidden { display: none !important; }
 
-/* Træbords-baggrund som i det fysiske brætspil */
+/* Forbedret spilaften-træbord med spotlys og vignette */
 body.tabletop-body {
+  position: relative;
   min-height: 100vh;
-  background-color: #7c4d2b;
+  background-color: #4b2b15;
   background-image:
+    radial-gradient(circle at 50% 42%, rgba(255, 215, 165, 0.22) 0%, rgba(15, 8, 3, 0.72) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(28, 12, 3, 0.16) 0px,
+      rgba(28, 12, 3, 0.16) 2px,
+      transparent 2px,
+      transparent 24px
+    ),
     repeating-linear-gradient(
       0deg,
-      rgba(45, 22, 6, 0.14) 0px,
-      rgba(45, 22, 6, 0.14) 2px,
-      transparent 2px,
-      transparent 18px
+      rgba(255, 195, 130, 0.04) 0px,
+      rgba(255, 195, 130, 0.04) 1px,
+      transparent 1px,
+      transparent 6px
     ),
-    linear-gradient(135deg, #8e5932 0%, #6d4122 50%, #5c351a 100%);
+    linear-gradient(160deg, #7d4a26 0%, #5c3317 50%, #3d200d 100%);
   color: var(--text);
 }
 
+/* Dekorative kafferinge på bordet som i det fysiske spil */
+body.tabletop-body::before {
+  content: "";
+  position: fixed;
+  right: 8%;
+  bottom: 14%;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 4px solid rgba(36, 17, 5, 0.24);
+  box-shadow: 18px -26px 0 -10px rgba(36, 17, 5, 0.16);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .game-viewport {
+  position: relative;
+  z-index: 1;
   width: min(100%, 1320px);
   margin: 0 auto;
-  padding: 20px 16px 40px;
+  padding: 18px 16px 44px;
 }
 
 .center-panel {
@@ -32,7 +58,7 @@ body.tabletop-body {
   border: 1px solid rgba(20, 20, 20, 0.12);
   border-radius: 28px;
   padding: 32px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
 .game-logo-title {
@@ -260,26 +286,34 @@ input[type="text"]:focus, select:focus {
 }
 
 /* =========================================================
-   SKÆRM 4: DET FYSISKE BRÆTSPIL (RØDT & BLÅT PLASTIKBRÆT)
+   SKÆRM 4: DET FYSISKE BRÆTSPIL + TUR-BANNER
    ========================================================= */
 .top-hud {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 .hud-players, .hud-center-badge, .hud-tag {
-  background: rgba(20, 24, 34, 0.85);
+  background: rgba(16, 20, 28, 0.88);
   color: #fff;
   padding: 8px 14px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.08);
 }
+.sound-btn {
+  cursor: pointer;
+  padding: 7px 12px;
+  transition: transform 0.15s ease;
+}
+.sound-btn:hover { transform: scale(1.06); }
+
 .hud-players {
   display: flex;
   align-items: center;
@@ -304,278 +338,54 @@ input[type="text"]:focus, select:focus {
   border-radius: 999px;
 }
 .vs-text { opacity: 0.65; font-size: 11px; }
-.hud-right-badges { display: flex; gap: 8px; }
+.hud-right-badges { display: flex; gap: 8px; align-items: center; }
 
-.arena-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 210px;
-  gap: 24px;
-  align-items: start;
-}
-
-.boards-column {
+/* TUR-BANNER */
+.turn-banner {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
   align-items: center;
-  gap: 18px;
-}
-
-/* PLASTIKBRÆTTERNE */
-.plastic-board {
-  width: 100%;
-  border-radius: 20px;
-  padding: 16px;
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.45),
-    inset 0 2px 4px rgba(255, 255, 255, 0.35),
-    inset 0 -6px 10px rgba(0, 0, 0, 0.35);
-}
-
-/* Modstanderens røde bræt i toppen */
-.red-board {
-  max-width: 720px;
-  background: linear-gradient(180deg, #e53935 0%, #b71c1c 100%);
-  border: 4px solid #991b1b;
-  padding: 12px 14px;
-}
-
-/* Dit blå bræt nederst */
-.blue-board {
-  max-width: 920px;
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-  border: 5px solid #1e40af;
-}
-
-.flaps-grid {
-  display: grid;
-  gap: 8px;
-}
-.opponent-flaps {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 6px;
-}
-.my-flaps {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-}
-
-/* Modstanderens små røde klapper med (?) */
-.opp-flap {
-  aspect-ratio: 3 / 4;
-  background: linear-gradient(180deg, #ff5252 0%, #d32f2f 100%);
-  border: 2px solid #991b1b;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  color: rgba(120, 15, 15, 0.55);
-  font-weight: 900;
-  font-size: 13px;
-  box-shadow: 0 3px 0 #7f1d1d;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-}
-.opp-flap::after {
-  content: "?";
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid rgba(120, 15, 15, 0.4);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-}
-.opp-flap.down {
-  transform: perspective(300px) rotateX(68deg);
-  opacity: 0.45;
-  background: #991b1b;
-}
-
-/* Dine egne blå 3D-klapper med billede + gult navneskilt */
-.my-flap {
-  background: #1e3a8a;
-  border-radius: 10px;
-  padding: 3px;
-  cursor: pointer;
-  perspective: 600px;
-  user-select: none;
-}
-.flap-inner {
-  position: relative;
-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-  border: 2px solid #60a5fa;
-  border-radius: 8px;
-  padding: 4px 4px 5px;
-  text-align: center;
-  transform-origin: bottom center;
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
-  box-shadow: 0 4px 0 #1e3a8a;
-}
-.my-flap:hover .flap-inner {
-  filter: brightness(1.06);
-}
-.flap-inner img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 5px;
-  background: #fff;
-  display: block;
-}
-.flap-name-badge {
-  margin-top: 4px;
-  background: #facc15;
-  color: #141414;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 3px;
-  border-radius: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
-}
-
-/* Når brikken væltes ned (flipped) */
-.my-flap.flipped .flap-inner {
-  transform: rotateX(-76deg);
-  background: #1d4ed8;
-  border-color: #1e40af;
-}
-.my-flap.flipped img,
-.my-flap.flipped .flap-name-badge {
-  opacity: 0;
-}
-
-/* HØJRE SIDEBAR (Din person + knapper som på billedet) */
-.right-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-}
-.sidebar-card {
-  width: 100%;
-  background: rgba(20, 24, 34, 0.82);
-  border-radius: 20px;
-  padding: 14px;
-  text-align: center;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 12px 28px rgba(0,0,0,0.35);
-}
-.sidebar-pill {
-  display: inline-block;
-  background: rgba(255,255,255,0.14);
-  color: #fff;
-  font-size: 11px;
+  gap: 14px;
+  padding: 12px 20px;
+  border-radius: 18px;
+  margin-bottom: 16px;
   font-weight: 800;
-  padding: 4px 12px;
-  border-radius: 999px;
-  margin-bottom: 10px;
+  font-size: 14px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+  transition: all 0.25s ease;
 }
-.physical-secret-card {
-  background: #fff;
-  border-radius: 14px;
-  padding: 8px;
-  border: 3px solid #2563eb;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.3);
-}
-.secret-photo-frame img {
-  width: 100%;
-  aspect-ratio: 3 / 3.4;
-  object-fit: cover;
-  border-radius: 8px;
-  display: block;
-}
-.secret-name-tag {
-  margin-top: 6px;
-  background: #facc15;
-  color: #141414;
-  font-weight: 900;
-  font-size: 13px;
-  padding: 5px 6px;
-  border-radius: 6px;
-}
-
-.sidebar-btn {
-  width: 100%;
-  background: rgba(20, 24, 34, 0.88);
+.turn-banner.my-turn {
+  background: linear-gradient(90deg, #16a34a 0%, #15803d 100%);
   color: #fff;
-  border: 1px solid rgba(255,255,255,0.15);
-  padding: 12px 14px;
-  border-radius: 14px;
+  border: 2px solid #4ade80;
+}
+.turn-banner.opp-turn {
+  background: rgba(20, 24, 34, 0.88);
+  color: rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+}
+.turn-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.turn-pulse {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #86efac;
+  box-shadow: 0 0 0 4px rgba(134, 239, 172, 0.3);
+}
+.turn-banner.opp-turn .turn-pulse {
+  background: #f87171;
+  box-shadow: none;
+}
+.end-turn-btn {
+  background: #fff;
+  color: #14532d;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.25);
-}
-.sidebar-btn:hover {
-  transform: translateY(-2px);
-  background: rgba(30, 36, 50, 0.96);
-}
-.sidebar-btn.guess-btn {
-  background: #facc15;
-  color: #141414;
-  border: none;
-}
-
-/* Modals */
-.modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 10, 10, 0.76);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 200;
-}
-.modal-content {
-  width: min(100%, 440px);
-}
-.modal-btns {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-.score-summary {
-  background: #fff;
-  padding: 12px;
-  border-radius: 16px;
-  font-weight: 800;
-  font-size: 16px;
-  margin-top: 12px;
-  border: 1px solid rgba(0,0,0,0.08);
-}
-
-/* Responsiv mobil/tablet */
-@media (max-width: 900px) {
-  .arena-layout {
-    grid-template-columns: 1fr;
-  }
-  .right-sidebar {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .sidebar-card {
-    max-width: 200px;
-  }
-  .sidebar-btn {
-    max-width: 200px;
-  }
-  .my-flaps, .opponent-flaps {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .pick-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .lobby-actions { grid-template-columns: 1fr; }
-  .settings-grid { grid-template-columns: 1fr; }
-  .pick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .my-flaps, .opponent-flaps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-  .flap-name-badge { font-size: 8px; }
-}
+  font-weight: 900;
