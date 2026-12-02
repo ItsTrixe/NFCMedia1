@@ -25,7 +25,7 @@
   <!-- SKÆRM 1: LOBBY START -->
   <main id="lobby-screen" class="lobby-container">
     <div class="shooter-card">
-      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · MULTIPLAYER FPS (2–6 SPILLERE)</p>
+      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · LOW-POLY MULTIPLAYER FPS (2–6 SPILLERE)</p>
       <h1 class="shooter-title">3D ARENA SHOOTER</h1>
       <p class="sub-text">WASD: Løb · SPACE: Hop · HOLD VENSTREKLIK: Skyd · G / HØJREKLIK: Granat</p>
 
@@ -44,11 +44,11 @@
               <label for="setting-map">VÆLG MAP</label>
               <select id="setting-map">
                 <option value="RANDOM" selected>🎲 Random Map</option>
-                <option value="CYBER">🏙️ Cyber Arena</option>
-                <option value="DESERT">🏜️ Ørken Tempel</option>
-                <option value="ARCTIC">❄️ Arktisk Base</option>
-                <option value="VOLCANO">🌋 Magma Vulkan</option>
-                <option value="FOREST">🌲 Skov-Bunker</option>
+                <option value="BAZAR">🏜️ Sandstorm Bazar</option>
+                <option value="WAREHOUSE">🏭 Lagerhallen</option>
+                <option value="CITY">🏙️ Bygaden</option>
+                <option value="ORANGE">🏗️ Orange Anlæg</option>
+                <option value="FOREST">🌲 Skov-Outpost</option>
               </select>
             </div>
 
@@ -153,10 +153,10 @@
     <!-- PAUSE / START OVERLAY -->
     <div id="pointer-lock-overlay" class="lock-overlay">
       <div class="lock-box">
-        <h2>PAUSE / KLAR TIL KAMP</h2>
+        <h2 id="lock-overlay-title">KLAR TIL KAMP</h2>
         <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Hold Venstreklik</strong>: Skyd · <strong>G / Højreklik</strong>: Kast granat.</p>
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <button id="start-lock-btn" class="btn-primary">FORTSÆT KAMP</button>
+          <button id="start-lock-btn" class="btn-primary">START / FORTSÆT KAMP</button>
           <button onclick="location.href='../index.html'" class="btn-secondary" style="width:100%;">← TILBAGE TIL MENU</button>
         </div>
       </div>
@@ -173,12 +173,12 @@
         <div id="next-map-host-section" class="next-map-section hidden">
           <p class="next-map-label">VÆLG NÆSTE MAP FOR AT SPILLE VIDERE:</p>
           <div class="next-map-grid">
-            <button class="map-vote-btn" data-map="RANDOM">🎲 Random</button>
-            <button class="map-vote-btn" data-map="CYBER">🏙️ Cyber Arena</button>
-            <button class="map-vote-btn" data-map="DESERT">🏜️ Ørken Tempel</button>
-            <button class="map-vote-btn" data-map="ARCTIC">❄️ Arktisk Base</button>
-            <button class="map-vote-btn" data-map="VOLCANO">🌋 Magma Vulkan</button>
-            <button class="map-vote-btn" data-map="FOREST">🌲 Skov-Bunker</button>
+            <button type="button" class="map-vote-btn" data-map="RANDOM">🎲 Random</button>
+            <button type="button" class="map-vote-btn" data-map="BAZAR">🏜️ Sandstorm Bazar</button>
+            <button type="button" class="map-vote-btn" data-map="WAREHOUSE">🏭 Lagerhallen</button>
+            <button type="button" class="map-vote-btn" data-map="CITY">🏙️ Bygaden</button>
+            <button type="button" class="map-vote-btn" data-map="ORANGE">🏗️ Orange Anlæg</button>
+            <button type="button" class="map-vote-btn" data-map="FOREST">🌲 Skov-Outpost</button>
           </div>
         </div>
 
@@ -186,7 +186,7 @@
           Venter på at lobby-leaderen vælger næste map...
         </p>
 
-        <button onclick="location.href='../index.html'" class="btn-secondary" style="margin-top:16px; width:100%;">← GÅ TIL MENU</button>
+        <button type="button" onclick="location.href='../index.html'" class="btn-secondary" style="margin-top:16px; width:100%;">← GÅ TIL MENU</button>
       </div>
     </div>
   </div>
