@@ -17,7 +17,7 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // =========================================================================
-// SPILLERFARVER, SPAWNS & VÅBEN MED REALISTISK RÆKKEVIDDE (DAMAGE FALLOFF)
+// SPILLERFARVER, SPAWNS & VÅBEN MED REALISTISK RÆKKEVIDDE
 // =========================================================================
 const PLAYER_COLORS = [
   { hex: 0x3b82f6, css: "#3b82f6" },
@@ -28,17 +28,16 @@ const PLAYER_COLORS = [
   { hex: 0xf97316, css: "#f97316" }
 ];
 
+// Faste frie spawn-punkter i åbne gader/gårde på tværs af alle 5 maps
 const SPAWN_POINTS = [
-  { x: -28, z: -28, yaw: -Math.PI * 0.75 },
-  { x:  28, z:  28, yaw:  Math.PI * 0.25 },
-  { x: -28, z:  28, yaw: -Math.PI * 0.25 },
-  { x:  28, z: -28, yaw:  Math.PI * 0.75 },
-  { x:   0, z: -30, yaw:  Math.PI },
-  { x:   0, z:  30, yaw:  0 }
+  { x: -24, z: -24, yaw: -Math.PI * 0.75 },
+  { x:  24, z:  24, yaw:  Math.PI * 0.25 },
+  { x: -24, z:  24, yaw: -Math.PI * 0.25 },
+  { x:  24, z: -24, yaw:  Math.PI * 0.75 },
+  { x:   0, z: -27, yaw:  Math.PI },
+  { x:   0, z:  27, yaw:  0 }
 ];
 
-// effectiveRange = fuld skade op til denne afstand (i meter)
-// maxRange = 0 skade ud over denne afstand!
 const WEAPONS = {
   RIFLE: {
     name: "ASSAULT RIFLE",
@@ -58,7 +57,7 @@ const WEAPONS = {
     damage: 14,
     headshotMult: 1.5,
     effectiveRange: 12,
-    maxRange: 26, // Skader IKKE på lang afstand!
+    maxRange: 26,
     fireRate: 78,
     auto: true,
     pellets: 1,
@@ -68,10 +67,10 @@ const WEAPONS = {
   },
   SHOTGUN: {
     name: "HEAVY SHOTGUN",
-    damage: 16, // pr. hagl (6 hagl = op til 96 på klos hold)
+    damage: 16,
     headshotMult: 1.35,
     effectiveRange: 7,
-    maxRange: 17, // Kun dødelig på tæt hold!
+    maxRange: 17,
     fireRate: 750,
     auto: false,
     pellets: 6,
@@ -84,7 +83,7 @@ const WEAPONS = {
     damage: 85,
     headshotMult: 2.0,
     effectiveRange: 85,
-    maxRange: 110, // Dødelig på tværs af hele mappet
+    maxRange: 110,
     fireRate: 1050,
     auto: false,
     pellets: 1,
@@ -94,26 +93,26 @@ const WEAPONS = {
   }
 };
 
-const MAP_LIST = ["CYBER", "DESERT", "ARCTIC", "VOLCANO", "FOREST"];
+const MAP_LIST = ["BAZAR", "WAREHOUSE", "CITY", "ORANGE", "FOREST"];
 const MAP_NAMES = {
-  CYBER: "🏙️ CYBER ARENA",
-  DESERT: "🏜️ ØRKEN TEMPEL",
-  ARCTIC: "❄️ ARKTISK BASE",
-  VOLCANO: "🌋 MAGMA VULKAN",
-  FOREST: "🌲 SKOV-BUNKER"
+  BAZAR: "🏜️ SANDSTORM BAZAR",
+  WAREHOUSE: "🏭 LAGERHALLEN",
+  CITY: "🏙️ BYGADEN",
+  ORANGE: "🏗️ ORANGE ANLÆG",
+  FOREST: "🌲 SKOV-OUTPOST"
 };
 
 const DROP_SPOTS = [
-  { id: "spot0", x:   0, y: 3.1, z:   0 },
-  { id: "spot1", x: -16, y: 1.2, z:  16 },
-  { id: "spot2", x:  16, y: 1.2, z: -16 },
-  { id: "spot3", x: -16, y: 1.2, z: -16 },
-  { id: "spot4", x:  16, y: 1.2, z:  16 },
-  { id: "spot5", x:   0, y: 1.2, z: -20 }
+  { id: "spot0", x:   0, y: 1.2, z:  12 },
+  { id: "spot1", x: -15, y: 1.2, z:  15 },
+  { id: "spot2", x:  15, y: 1.2, z: -15 },
+  { id: "spot3", x: -15, y: 1.2, z: -15 },
+  { id: "spot4", x:  15, y: 1.2, z:  15 },
+  { id: "spot5", x:   0, y: 1.2, z: -18 }
 ];
 
 // =========================================================================
-// FORBEDREDE LYDEFFEKTER (Med hvid støj + filtre)
+// LYDEFFEKTER
 // =========================================================================
 let audioCtx = null;
 function getAudio() {
@@ -270,6 +269,7 @@ let roomCache = null;
 let gameStarted = false;
 let loadedMapKey = null;
 let playedWinSound = false;
+let isSwitchingRound = false;
 
 const lobbyScreen   = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
@@ -401,40 +401,49 @@ document.getElementById("host-start-btn").addEventListener("click", async () => 
   });
 });
 
-// Host vælger næste map på slutskærmen for at spille videre
+// FIX: Host vælger næste map på slutskærmen uden at skærmen fryser!
 document.querySelectorAll(".map-vote-btn").forEach(btn => {
-  btn.addEventListener("click", async () => {
-    if (!isHost || !roomCache) return;
-    const choice = btn.dataset.map;
-    const nextMap = resolveMapChoice(choice, roomCache.currentMap);
-    const nextRound = (roomCache.roundNum || 1) + 1;
+  btn.addEventListener("click", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isHost || !roomCache || isSwitchingRound) return;
+    isSwitchingRound = true;
 
-    const updates = {
-      status: "playing",
-      currentMap: nextMap,
-      roundNum: nextRound,
-      winnerId: null,
-      lastKillMsg: "",
-      drops: {}
-    };
+    try {
+      const choice = btn.dataset.map;
+      const nextMap = resolveMapChoice(choice, roomCache.currentMap);
+      const nextRound = (roomCache.roundNum || 1) + 1;
 
-    const pIds = Object.keys(roomCache.players || {});
-    pIds.forEach((pid, idx) => {
-      const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
-      updates[`players/${pid}/kills`] = 0;
-      updates[`players/${pid}/hp`] = 100;
-      updates[`players/${pid}/x`] = sp.x;
-      updates[`players/${pid}/y`] = EYE_HEIGHT;
-      updates[`players/${pid}/z`] = sp.z;
-      updates[`players/${pid}/ry`] = sp.yaw;
-    });
+      const updates = {
+        status: "playing",
+        currentMap: nextMap,
+        roundNum: nextRound,
+        winnerId: null,
+        lastKillMsg: "",
+        drops: {}
+      };
 
-    await update(ref(db, "shooter_rooms/" + currentRoom), updates);
+      const pIds = Object.keys(roomCache.players || {});
+      pIds.forEach((pid, idx) => {
+        const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+        updates[`players/${pid}/kills`] = 0;
+        updates[`players/${pid}/hp`] = 100;
+        updates[`players/${pid}/x`] = sp.x;
+        updates[`players/${pid}/y`] = EYE_HEIGHT;
+        updates[`players/${pid}/z`] = sp.z;
+        updates[`players/${pid}/ry`] = sp.yaw;
+      });
+
+      document.getElementById("gameover-modal").classList.add("hidden");
+      await update(ref(db, "shooter_rooms/" + currentRoom), updates);
+    } finally {
+      setTimeout(() => { isSwitchingRound = false; }, 500);
+    }
   });
 });
 
 // =========================================================================
-// 3D ENGINE & 5 FORSKELLIGE MAPS
+// 3D LOW-POLY ARKITEKTUR & 5 DETALJEREDE MAPS
 // =========================================================================
 let scene, camera, renderer, mapGroup;
 let gunGroup, muzzleFlashMesh;
@@ -442,12 +451,12 @@ const gunModels = {};
 const remotePlayers = {};
 
 let colliders = [];
-let solidMeshes = []; // Bruges til at stoppe skud mod vægge/kasser!
+let solidMeshes = [];
 const dropMeshes = {};
 const activeGrenades = [];
 
 const EYE_HEIGHT = 1.7;
-const playerPos = new THREE.Vector3(-28, EYE_HEIGHT, -28);
+const playerPos = new THREE.Vector3(-24, EYE_HEIGHT, -24);
 let velY = 0;
 let canJump = true;
 let yaw = 0;
@@ -461,63 +470,58 @@ let grenadesLeft = 2;
 let gunRecoilOffset = 0;
 const keys = {};
 
-function createThemeFloorTexture(mapKey) {
+function createLowPolyFloor(mapKey) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  if (mapKey === "DESERT") {
-    ctx.fillStyle = "#c29b61";
+  if (mapKey === "BAZAR") {
+    ctx.fillStyle = "#e6c373";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = "#b58b4c";
-    ctx.fillRect(12, 12, 232, 232);
-    ctx.fillRect(268, 268, 232, 232);
-    ctx.strokeStyle = "#8c6530";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, 504, 504);
-  } else if (mapKey === "ARCTIC") {
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = "#d9b05b";
+    for (let i = 0; i < 40; i++) {
+      ctx.fillRect(Math.random() * 480, Math.random() * 480, 18, 12);
+    }
+  } else if (mapKey === "WAREHOUSE") {
+    ctx.fillStyle = "#9ca3af";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(8, 8, 240, 240);
-    ctx.fillRect(264, 264, 240, 240);
-    ctx.strokeStyle = "#94a3b8";
+    ctx.strokeStyle = "#6b7280";
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, 508, 508);
-  } else if (mapKey === "VOLCANO") {
-    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.moveTo(256, 0); ctx.lineTo(256, 512);
+    ctx.moveTo(0, 256); ctx.lineTo(512, 256);
+    ctx.stroke();
+  } else if (mapKey === "CITY") {
+    ctx.fillStyle = "#6b7280";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = "#27272a";
-    ctx.fillRect(14, 14, 228, 228);
-    ctx.fillRect(270, 270, 228, 228);
-    ctx.strokeStyle = "#ea580c";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(4, 4, 504, 504);
-  } else if (mapKey === "FOREST") {
-    ctx.fillStyle = "#2d4a22";
+    ctx.fillStyle = "#4b5563";
+    ctx.fillRect(10, 10, 492, 492);
+    ctx.fillStyle = "#d1d5db";
+    ctx.fillRect(248, 40, 16, 140);
+    ctx.fillRect(248, 300, 16, 140);
+  } else if (mapKey === "ORANGE") {
+    ctx.fillStyle = "#3f3f46";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = "#365929";
-    ctx.fillRect(16, 16, 220, 220);
-    ctx.fillRect(276, 276, 220, 220);
-    ctx.fillStyle = "#4a3728";
-    ctx.fillRect(244, 0, 24, 512);
+    ctx.fillStyle = "#52525b";
+    ctx.fillRect(16, 16, 224, 224);
+    ctx.fillRect(272, 272, 224, 224);
   } else {
-    // CYBER
-    ctx.fillStyle = "#1a202c";
+    // FOREST
+    ctx.fillStyle = "#4d7c0f";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = "#222938";
-    ctx.fillRect(10, 10, 236, 236);
-    ctx.fillRect(266, 266, 236, 236);
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, 504, 504);
+    ctx.fillStyle = "#65a30d";
+    ctx.fillRect(20, 20, 210, 210);
+    ctx.fillRect(280, 280, 210, 210);
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(230, 0, 52, 512);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(18, 18);
+  tex.repeat.set(14, 14);
   return tex;
 }
 
@@ -527,16 +531,15 @@ function buildMapGeometry(mapKey) {
   colliders = [];
   solidMeshes = [];
 
-  // Fjern gamle drop-meshes visuelt, så de genbygges på det nye map
   for (const k of Object.keys(dropMeshes)) {
     scene.remove(dropMeshes[k]);
     delete dropMeshes[k];
   }
 
-  function addBox(x, y, z, w, h, d, color, accentColor = null) {
+  function addSolid(x, y, z, w, h, d, color, trimColor = null) {
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.08, flatShading: true })
     );
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
@@ -544,12 +547,12 @@ function buildMapGeometry(mapKey) {
     mapGroup.add(mesh);
     solidMeshes.push(mesh);
 
-    if (accentColor) {
+    if (trimColor !== null) {
       const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.06, 0.14, d + 0.06),
-        new THREE.MeshBasicMaterial({ color: accentColor })
+        new THREE.BoxGeometry(w + 0.14, 0.25, d + 0.14),
+        new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.7, flatShading: true })
       );
-      trim.position.set(x, y + h / 2 - 0.05, z);
+      trim.position.set(x, y + h / 2 - 0.1, z);
       mapGroup.add(trim);
     }
 
@@ -560,152 +563,229 @@ function buildMapGeometry(mapKey) {
     });
   }
 
+  function addProp(mesh) {
+    mapGroup.add(mesh);
+  }
+
+  // Hjælpefunktion til at bygge en udvendig trappe fra gulvet op til y=3.2
+  function addStairs(startX, startZ, dirX, dirZ, steps = 8, width = 2.6, topH = 3.2, color = 0xb45309) {
+    const stepH = topH / steps;
+    const stepD = 0.65;
+    for (let i = 0; i < steps; i++) {
+      const curH = stepH * (i + 1);
+      const sx = startX + dirX * i * stepD;
+      const sz = startZ + dirZ * i * stepD;
+      const w = dirX !== 0 ? stepD : width;
+      const d = dirZ !== 0 ? stepD : width;
+      addSolid(sx, curH / 2, sz, w, curH, d, color);
+    }
+  }
+
+  // Hjælpefunktion til Low-Poly Palme (Billede 1 & 3)
+  function addPalmTree(x, z) {
+    addSolid(x, 2.6, z, 0.55, 5.2, 0.55, 0x78350f);
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, flatShading: true });
+    for (let a = 0; a < 5; a++) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.7), leafMat);
+      leaf.position.set(x, 5.3, z);
+      leaf.rotation.y = (a * Math.PI * 2) / 5;
+      leaf.rotation.z = 0.25;
+      addProp(leaf);
+    }
+  }
+
+  // Hjælpefunktion til Markedsbod / Trækasse med sejldug (Billede 1 & 3)
+  function addDesertCrateCluster(x, z) {
+    addSolid(x, 0.75, z, 2.4, 1.5, 2.4, 0x854d0e, 0xd9a05b);
+    addSolid(x + 1.5, 0.45, z + 0.6, 0.9, 0.9, 0.9, 0x92400e);
+  }
+
   // Gulv
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(72, 72),
-    new THREE.MeshStandardMaterial({ map: createThemeFloorTexture(mapKey), roughness: 0.8 })
+    new THREE.PlaneGeometry(76, 76),
+    new THREE.MeshStandardMaterial({ map: createLowPolyFloor(mapKey), roughness: 0.85 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
-  mapGroup.add(floor);
+  addProp(floor);
 
-  if (mapKey === "DESERT") {
-    scene.background = new THREE.Color(0xd97706);
-    scene.fog = new THREE.Fog(0xd97706, 28, 95);
+  // Ydervægge (høje bygninger/mure rundt om hele byen/banen)
+  const wallCol = mapKey === "BAZAR" ? 0xd6cfc2 : (mapKey === "WAREHOUSE" ? 0x64748b : (mapKey === "ORANGE" ? 0xea580c : (mapKey === "FOREST" ? 0x365314 : 0x475569)));
+  addSolid(0, 5, -38, 76, 10, 1.5, wallCol);
+  addSolid(0, 5,  38, 76, 10, 1.5, wallCol);
+  addSolid(-38, 5, 0, 1.5, 10, 76, wallCol);
+  addSolid( 38, 5, 0, 1.5, 10, 76, wallCol);
 
-    // Sandstens-ydervægge
-    addBox(0, 4, -36, 72, 8, 1.2, 0x92400e, 0xfbbf24);
-    addBox(0, 4,  36, 72, 8, 1.2, 0x92400e, 0xfbbf24);
-    addBox(-36, 4, 0, 1.2, 8, 72, 0x92400e, 0xfbbf24);
-    addBox( 36, 4, 0, 1.2, 8, 72, 0x92400e, 0xfbbf24);
+  if (mapKey === "BAZAR") {
+    // BILLEDE 1 & 3: Sandstorm Bazar med hvide huse, trapper til tage, springvand, markedsboder og palmer!
+    scene.background = new THREE.Color(0x93c5fd);
+    scene.fog = new THREE.Fog(0xdbeafe, 35, 110);
 
-    // Central trappepyramide!
-    addBox(0, 0.45, 0, 12, 0.9, 12, 0xb45309);
-    addBox(0, 1.35, 0, 8.5, 0.9, 8.5, 0xd97706);
-    addBox(0, 2.25, 0, 5.0, 0.9, 5.0, 0xf59e0b, 0xfef08a);
+    // Centralt blåt springvand på torvet (Billede 3)
+    addSolid(0, 0.35, 0, 5.2, 0.7, 5.2, 0xa8a29e);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.75, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+    water.position.set(0, 0.38, 0);
+    addProp(water);
+    addSolid(0, 1.2, 0, 0.9, 2.4, 0.9, 0x78716c);
 
-    // Tempel-søjler i en cirkel
-    const pillars = [[-14,-14],[14,-14],[-14,14],[14,14],[0,-20],[0,20],[-20,0],[20,0]];
-    pillars.forEach(([px, pz]) => addBox(px, 3.2, pz, 2.2, 6.4, 2.2, 0x78350f));
+    // 4 store sandstensbygninger med flade tage + trapper op til tagene!
+    addSolid(-14, 1.6, -12, 9, 3.2, 11, 0xe7e5e4, 0xcbd5e1);
+    addStairs(-8.5, -15, 0, 1, 8, 2.4, 3.2, 0x3b82f6); // Blå trappe som på billede 1!
 
-    // Sandstensruiner / mure til cover
-    addBox(-22, 0.9, -10, 2, 1.8, 7, 0xb45309);
-    addBox( 22, 0.9,  10, 2, 1.8, 7, 0xb45309);
-    addBox(-10, 0.9,  22, 7, 1.8, 2, 0xb45309);
-    addBox( 10, 0.9, -22, 7, 1.8, 2, 0xb45309);
+    addSolid(14, 1.6, 12, 9, 3.2, 11, 0xe7e5e4, 0xcbd5e1);
+    addStairs(8.5, 15, 0, -1, 8, 2.4, 3.2, 0x3b82f6);
 
-  } else if (mapKey === "ARCTIC") {
-    scene.background = new THREE.Color(0x0284c7);
-    scene.fog = new THREE.Fog(0x38bdf8, 26, 92);
+    // Høje tårnhuse i hjørnerne med bjælker
+    addSolid(-16, 3.2, 15, 8, 6.4, 8, 0xd6d3d1, 0xa8a29e);
+    addSolid( 16, 3.2, -15, 8, 6.4, 8, 0xd6d3d1, 0xa8a29e);
 
-    addBox(0, 4, -36, 72, 8, 1.2, 0x0f172a, 0x38bdf8);
-    addBox(0, 4,  36, 72, 8, 1.2, 0x0f172a, 0x38bdf8);
-    addBox(-36, 4, 0, 1.2, 8, 72, 0x0f172a, 0x38bdf8);
-    addBox( 36, 4, 0, 1.2, 8, 72, 0x0f172a, 0x38bdf8);
+    // Klynge af trækasser med sejldug over (Billede 1)
+    addDesertCrateCluster(-4, 7);
+    addDesertCrateCluster( 5, -7);
+    addDesertCrateCluster(-7, -2);
+    addDesertCrateCluster( 7, 3);
 
-    // Central forskningsplatform + rampe
-    addBox(0, 1.2, 0, 7, 2.4, 7, 0xf8fafc, 0x0ea5e9);
-    addBox(-4.8, 0.6, 0, 2.6, 1.2, 3, 0x94a3b8);
-    addBox( 4.8, 0.6, 0, 2.6, 1.2, 3, 0x94a3b8);
+    // Markedsboder med stof-markise
+    addSolid(10, 1.3, -3, 0.3, 2.6, 0.3, 0x78350f);
+    addSolid(10, 1.3,  1, 0.3, 2.6, 0.3, 0x78350f);
+    addSolid(11.5, 2.6, -1, 3.6, 0.2, 4.6, 0xd97706);
 
-    // Kæmpe isblokke spredt rundt
-    addBox(-13, 1.5, -13, 4.5, 3.0, 4.5, 0x7dd3fc, 0xe0f2fe);
-    addBox( 13, 1.5,  13, 4.5, 3.0, 4.5, 0x7dd3fc, 0xe0f2fe);
-    addBox(-15, 0.8,  14, 5.0, 1.6, 3.0, 0xbae6fd);
-    addBox( 15, 0.8, -14, 5.0, 1.6, 3.0, 0xbae6fd);
-    addBox(  0, 0.7, -18, 6.0, 1.4, 2.2, 0xe2e8f0);
-    addBox(  0, 0.7,  18, 6.0, 1.4, 2.2, 0xe2e8f0);
+    // Palmer rundt på torvet
+    addPalmTree(-9, 11);
+    addPalmTree( 9, -11);
+    addPalmTree(-19, 2);
+    addPalmTree( 19, -2);
 
-  } else if (mapKey === "VOLCANO") {
-    scene.background = new THREE.Color(0x1f0904);
-    scene.fog = new THREE.Fog(0x450a0a, 24, 88);
+  } else if (mapKey === "WAREHOUSE") {
+    // BILLEDE 2: Indendørs Lagerhal med stålreoler, papkasser, gule olietønder & ovenlys!
+    scene.background = new THREE.Color(0x334155);
+    scene.fog = new THREE.Fog(0x334155, 30, 105);
 
-    addBox(0, 4, -36, 72, 8, 1.2, 0x18181b, 0xf97316);
-    addBox(0, 4,  36, 72, 8, 1.2, 0x18181b, 0xf97316);
-    addBox(-36, 4, 0, 1.2, 8, 72, 0x18181b, 0xf97316);
-    addBox( 36, 4, 0, 1.2, 8, 72, 0x18181b, 0xf97316);
+    // Loft med ovenlysvinduer
+    const roof = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), new THREE.MeshStandardMaterial({ color: 0x1e293b, side: THREE.DoubleSide }));
+    roof.rotation.x = Math.PI / 2; roof.position.y = 10;
+    addProp(roof);
 
-    // Glødende lava-striber på gulvet (visuelle)
-    const lavaMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
-    const lava1 = new THREE.Mesh(new THREE.PlaneGeometry(70, 2.4), lavaMat);
-    lava1.rotation.x = -Math.PI / 2; lava1.position.set(0, 0.02, 0);
-    const lava2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 70), lavaMat);
-    lava2.rotation.x = -Math.PI / 2; lava2.position.set(0, 0.02, 0);
-    mapGroup.add(lava1, lava2);
-
-    // Obsidian-bro i midten
-    addBox(0, 1.2, 0, 6.5, 2.4, 6.5, 0x27272a, 0xef4444);
-    addBox(0, 0.6, -4.5, 2.6, 1.2, 2.5, 0x3f3f46);
-    addBox(0, 0.6,  4.5, 2.6, 1.2, 2.5, 0x3f3f46);
-
-    // Basalt-søjler & kasser
-    [[-12,-12],[12,12],[-12,12],[12,-12],[-22,0],[22,0],[0,-22],[0,22]].forEach(([bx, bz]) => {
-      addBox(bx, 1.8, bz, 3.2, 3.6, 3.2, 0x18181b, 0xea580c);
+    // Rækker af lagerreoler med papkasser (Billede 2)
+    const rackPositions = [
+      [-14, -14], [-14, -4], [-14, 8],
+      [ 14, -8],  [ 14,  4], [ 14, 14],
+      [ -4, -16], [  4, 16]
+    ];
+    rackPositions.forEach(([rx, rz]) => {
+      // Stålreol-ramme + hylder med kasser
+      addSolid(rx, 1.9, rz, 2.4, 3.8, 6.2, 0x374151);
+      addSolid(rx, 1.1, rz, 2.6, 0.9, 5.8, 0xd97706); // Nederste lag papkasser
+      addSolid(rx, 2.5, rz, 2.6, 0.9, 5.8, 0xb45309); // Mellemste lag papkasser
+      addSolid(rx, 3.6, rz, 2.5, 0.7, 5.6, 0xd97706); // Øverste lag papkasser
     });
 
-  } else if (mapKey === "FOREST") {
-    scene.background = new THREE.Color(0x1a2e1a);
-    scene.fog = new THREE.Fog(0x1a2e1a, 26, 92);
+    // Central gangbro i stål med trapper i begge ender
+    addSolid(0, 1.5, 0, 5.5, 3.0, 9.0, 0x475569, 0xfacc15);
+    addStairs(0, -8.5, 0, 1, 7, 2.6, 3.0, 0x64748b);
+    addStairs(0,  8.5, 0, -1, 7, 2.6, 3.0, 0x64748b);
 
-    addBox(0, 4, -36, 72, 8, 1.2, 0x14532d, 0x4ade80);
-    addBox(0, 4,  36, 72, 8, 1.2, 0x14532d, 0x4ade80);
-    addBox(-36, 4, 0, 1.2, 8, 72, 0x14532d, 0x4ade80);
-    addBox( 36, 4, 0, 1.2, 8, 72, 0x14532d, 0x4ade80);
-
-    // Træ-vagttårn i midten
-    addBox(0, 1.2, 0, 7, 2.4, 7, 0x5c4033, 0x22c55e);
-    addBox(0, 0.6, -4.6, 2.6, 1.2, 2.2, 0x713f12);
-    addBox(0, 0.6,  4.6, 2.6, 1.2, 2.2, 0x713f12);
-
-    // Skovtræer (brun stamme + grøn trækrone)
-    const trees = [[-14,-14],[14,14],[-14,14],[14,-14],[-22,-8],[22,8],[-8,22],[8,-22],[-24,18],[24,-18]];
-    trees.forEach(([tx, tz]) => {
-      addBox(tx, 3.0, tz, 1.6, 6.0, 1.6, 0x4a3728);
-      const leaves = new THREE.Mesh(
-        new THREE.BoxGeometry(4.6, 3.4, 4.6),
-        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 })
-      );
-      leaves.position.set(tx, 6.4, tz);
-      mapGroup.add(leaves);
+    // Gule olietønder & trækasser på gulvet (Billede 2)
+    const barrelMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 });
+    [[-6, 5], [-5, 6], [6, -5], [7, -6], [-22, -10], [22, 10]].forEach(([bx, bz]) => {
+      addSolid(bx, 0.7, bz, 1.1, 1.4, 1.1, 0xeab308);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.42, 14), barrelMat);
+      cyl.position.set(bx, 0.71, bz);
+      addProp(cyl);
     });
 
-    // Militærbunkere & trækasser
-    addBox(-12, 0.75, 0, 2.4, 1.5, 6.0, 0x365314, 0x84cc16);
-    addBox( 12, 0.75, 0, 2.4, 1.5, 6.0, 0x365314, 0x84cc16);
+  } else if (mapKey === "CITY") {
+    // BILLEDE 4: Bygade med høje huse, vinduer, parkeret bil og halvtag!
+    scene.background = new THREE.Color(0x93c5fd);
+    scene.fog = new THREE.Fog(0xbfdbfe, 35, 110);
+
+    // Høje etagebygninger langs gaden med vinduer
+    const buildings = [
+      { x: -16, z: -16, w: 12, h: 9, d: 12, c: 0x9ca3af },
+      { x:  16, z:  16, w: 12, h: 9, d: 12, c: 0xd6d3d1 },
+      { x: -17, z:  15, w: 11, h: 7, d: 11, c: 0xb45309 },
+      { x:  17, z: -15, w: 11, h: 7, d: 11, c: 0x64748b }
+    ];
+    buildings.forEach(b => {
+      addSolid(b.x, b.h / 2, b.z, b.w, b.h, b.d, b.c, 0x1e293b);
+      // Vinduer på facaden
+      const winMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.25 });
+      for (let wy = 2.5; wy < b.h - 1.5; wy += 2.6) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.15, 1.2, 1.4), winMat);
+        win.position.set(b.x, wy, b.z);
+        addProp(win);
+      }
+    });
+
+    // Lavere kiosk/bygning med fladt tag man kan kravle op på (Billede 4)
+    addSolid(0, 1.5, -12, 8, 3.0, 6, 0xfde68a, 0x991b1b);
+    addStairs(-5.5, -12, 1, 0, 7, 2.2, 3.0, 0x78350f);
+
+    // Low-poly bil midt på gaden til cover (Billede 4)
+    addSolid(0, 0.65, 4, 2.6, 1.3, 5.2, 0x4b5563);
+    addSolid(0, 1.45, 4.3, 2.2, 0.8, 2.6, 0xe2e8f0);
+
+    // Halvtag & tønder ved siden af bygningen (Billede 4)
+    addSolid(9, 1.5, -4, 0.25, 3.0, 0.25, 0x78350f);
+    addSolid(9, 1.5,  2, 0.25, 3.0, 0.25, 0x78350f);
+    addSolid(10.5, 3.0, -1, 3.5, 0.2, 6.8, 0x92400e);
+    addSolid(10, 0.6, 0, 1.0, 1.2, 1.0, 0x57534e);
+
+  } else if (mapKey === "ORANGE") {
+    // BILLEDE 5: Orange Container-Anlæg med central bygning med vinduer, høje orange søjler og ramper!
+    scene.background = new THREE.Color(0xfdba74);
+    scene.fog = new THREE.Fog(0xfed7aa, 34, 108);
+
+    // De 2 karakteristiske høje orange søjler (Billede 5)
+    addSolid(-8, 5.5, -8, 3.2, 11, 3.2, 0xf97316, 0xfacc15);
+    addSolid( 8, 5.5,  8, 3.2, 11, 3.2, 0xf97316, 0xfacc15);
+
+    // Central orange bygning med døråbning og vindueshuller (Billede 5)
+    // Vægge med åbninger så man kan løbe ind og skyde ud af vinduerne!
+    addSolid(-4.5, 1.6, 0, 1.0, 3.2, 9.0, 0xea580c); // Venstre væg
+    addSolid( 4.5, 1.6, 0, 1.0, 3.2, 9.0, 0xea580c); // Højre væg
+    // Nordvæg med døråbning i midten
+    addSolid(-2.8, 1.6, -4.5, 3.4, 3.2, 1.0, 0xf97316);
+    addSolid( 2.8, 1.6, -4.5, 3.4, 3.2, 1.0, 0xf97316);
+    // Sydvæg med vinduesåbninger
+    addSolid(-2.8, 1.6,  4.5, 3.4, 3.2, 1.0, 0xf97316);
+    addSolid( 2.8, 1.6,  4.5, 3.4, 3.2, 1.0, 0xf97316);
+
+    // Trappe op på taget af den orange bygning
+    addSolid(0, 3.1, -2.5, 8.0, 0.3, 4.0, 0xfb923c);
+    addStairs(0, -8.2, 0, 1, 7, 2.6, 3.1, 0xd97706);
+
+    // Røde/gule kasser, tønder og biler spredt taktisk rundt (Billede 5)
+    addSolid(-16, 0.8, 12, 3.2, 1.6, 3.2, 0xdc2626);
+    addSolid( 16, 0.8, -12, 3.2, 1.6, 3.2, 0xeab308);
+    addSolid( 14, 0.7, 2, 2.5, 1.4, 4.8, 0xdc2626); // Rød lav bil som på billede 5!
+    addSolid(-14, 0.7, -2, 2.5, 1.4, 4.8, 0x2563eb);
 
   } else {
-    // CYBER ARENA (Standard)
-    scene.background = new THREE.Color(0x0b0f19);
-    scene.fog = new THREE.Fog(0x0b0f19, 28, 95);
+    // FOREST: Skov-Outpost med træhytter, vagttårn, tømmerstabler og fyrretræer
+    scene.background = new THREE.Color(0x86efac);
+    scene.fog = new THREE.Fog(0xbbf7d0, 34, 108);
 
-    addBox(0, 4, -36, 72, 8, 1.2, 0x1e293b, 0x3b82f6);
-    addBox(0, 4,  36, 72, 8, 1.2, 0x1e293b, 0xef4444);
-    addBox(-36, 4, 0, 1.2, 8, 72, 0x1e293b, 0x22c55e);
-    addBox( 36, 4, 0, 1.2, 8, 72, 0x1e293b, 0xfacc15);
+    // Centralt træ-vagttårn med trappe
+    addSolid(0, 1.5, 0, 6.5, 3.0, 6.5, 0x78350f, 0x365314);
+    addStairs(0, -7.2, 0, 1, 7, 2.6, 3.0, 0x92400e);
 
-    addBox(0, 1.2, 0, 8, 2.4, 8, 0x334155, 0xfacc15);
-    addBox(0, 0.4, -5.2, 3.2, 0.8, 2.4, 0x475569);
-    addBox(0, 0.8, -4.4, 3.2, 1.6, 1.2, 0x475569);
-    addBox(0, 0.4,  5.2, 3.2, 0.8, 2.4, 0x475569);
-    addBox(0, 0.8,  4.4, 3.2, 1.6, 1.2, 0x475569);
-
-    const corners = [
-      { x: -18, z: -18, c: 0x3b82f6 },
-      { x:  18, z:  18, c: 0xef4444 },
-      { x: -18, z:  18, c: 0x22c55e },
-      { x:  18, z: -18, c: 0xa855f7 }
-    ];
-    corners.forEach(b => {
-      addBox(b.x, 1.1, b.z - 2.6, 6, 2.2, 0.8, 0x1e293b);
-      addBox(b.x, 1.1, b.z + 2.6, 6, 2.2, 0.8, 0x1e293b);
-      addBox(b.x, 2.25, b.z, 6.2, 0.3, 6.2, 0x334155, b.c);
-      addBox(b.x + 3.6, 0.6, b.z, 1.4, 1.2, 2.2, 0x475569);
+    // 4 træhytter i skoven
+    [[-16, -16], [16, 16], [-16, 16], [16, -16]].forEach(([hx, hz]) => {
+      addSolid(hx, 1.5, hz, 6.5, 3.0, 6.5, 0x713f12, 0x15803d);
+      addStairs(hx + 4.2, hz - 1.5, 0, 1, 6, 1.8, 3.0, 0x854d0e);
     });
 
-    addBox(-11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
-    addBox( 11, 0.65,  0, 2.5, 1.3, 6.5, 0x475569, 0x94a3b8);
-    addBox(  0, 0.65, -15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
-    addBox(  0, 0.65,  15, 6.5, 1.3, 2.5, 0x475569, 0x94a3b8);
+    // Fyrretræer (stamme + 3 etager grønne grene)
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x166534, flatShading: true });
+    [[-9, 9], [9, -9], [-9, -9], [9, 9], [-24, 0], [24, 0], [0, -24], [0, 24]].forEach(([tx, tz]) => {
+      addSolid(tx, 2.5, tz, 1.1, 5.0, 1.1, 0x4a3728);
+      for (let tier = 0; tier < 3; tier++) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6 - tier * 0.5, 2.4, 7), pineMat);
+        cone.position.set(tx, 4.5 + tier * 1.4, tz);
+        addProp(cone);
+      }
+    });
   }
 
   scene.add(mapGroup);
@@ -719,7 +799,7 @@ function createNameTagSprite(name, colorCss) {
   c.height = 64;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "rgba(15, 19, 26, 0.82)";
+  ctx.fillStyle = "rgba(15, 19, 26, 0.85)";
   ctx.beginPath();
   ctx.roundRect(16, 10, 224, 44, 22);
   ctx.fill();
@@ -749,25 +829,26 @@ function init3DArena(initialMapKey) {
   const canvas = document.getElementById("arena-canvas");
   scene = new THREE.Scene();
 
-  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 140);
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 150);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
 
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.05);
+  // Varm dagslys-belysning som i low-poly billederne
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x475569, 1.15);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-  dirLight.position.set(28, 48, 22);
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+  dirLight.position.set(32, 55, 26);
   dirLight.castShadow = true;
   scene.add(dirLight);
 
-  buildMapGeometry(initialMapKey || "CYBER");
+  buildMapGeometry(initialMapKey || "BAZAR");
 
   // Våbenmodeller
   gunGroup = new THREE.Group();
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8, roughness: 0.2 });
-  const grayMetal = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.5, roughness: 0.4 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7, roughness: 0.25 });
+  const grayMetal = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.4, roughness: 0.4 });
 
   const rifleGrp = new THREE.Group();
   const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.5), darkMetal);
@@ -833,8 +914,8 @@ function init3DArena(initialMapKey) {
 function buildCharacterMesh(name, colorIdx) {
   const cObj = PLAYER_COLORS[colorIdx % PLAYER_COLORS.length];
   const group = new THREE.Group();
-  const armorMat = new THREE.MeshStandardMaterial({ color: cObj.hex, roughness: 0.35, metalness: 0.25 });
-  const darkMat  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const armorMat = new THREE.MeshStandardMaterial({ color: cObj.hex, roughness: 0.4, flatShading: true });
+  const darkMat  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, flatShading: true });
   const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 });
 
   const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), darkMat);
@@ -872,7 +953,8 @@ function buildCharacterMesh(name, colorIdx) {
 function setupControls(canvas) {
   const lockOverlay = document.getElementById("pointer-lock-overlay");
   document.getElementById("start-lock-btn").addEventListener("click", () => {
-    canvas.requestPointerLock();
+    lockOverlay.classList.add("hidden");
+    try { canvas.requestPointerLock(); } catch (e) {}
   });
 
   document.addEventListener("pointerlockchange", () => {
@@ -880,7 +962,8 @@ function setupControls(canvas) {
       lockOverlay.classList.add("hidden");
     } else {
       isMouseDown = false;
-      if (!roomCache || roomCache.status === "playing") {
+      if (roomCache && roomCache.status === "playing") {
+        document.getElementById("lock-overlay-title").textContent = "PAUSE / KLAR TIL KAMP";
         lockOverlay.classList.remove("hidden");
       }
     }
@@ -896,7 +979,7 @@ function setupControls(canvas) {
   document.addEventListener("keydown", (e) => {
     keys[e.code] = true;
     if (e.code === "Space" && canJump && !isDead) {
-      velY = 8.6;
+      velY = 8.8;
       canJump = false;
     }
     if (e.code === "KeyG" && document.pointerLockElement === canvas && !isDead) {
@@ -936,7 +1019,6 @@ function equipWeapon(weaponKey) {
 }
 
 function calculateDamageByDistance(weapon, distance, isHead) {
-  // Hvis længere væk end våbnets maks-rækkevidde -> 0 skade!
   if (distance > weapon.maxRange) return 0;
 
   let falloffMultiplier = 1.0;
@@ -965,7 +1047,6 @@ function shootWeapon() {
   camera.getWorldDirection(forwardDir);
   const muzzleOrigin = playerPos.clone().add(new THREE.Vector3(0, -0.14, 0)).addScaledVector(forwardDir, 0.7);
 
-  // Saml både vægge/kasser og spillere, så skud IKKE går igennem vægge!
   const rayTargets = [...solidMeshes];
   for (const [pid, obj] of Object.entries(remotePlayers)) {
     if (obj.mesh.visible) {
@@ -1065,8 +1146,8 @@ function updateGrenades(dt) {
       g.vel.z *= 0.72;
     }
 
-    if (Math.abs(g.mesh.position.x) > 35) g.vel.x *= -0.7;
-    if (Math.abs(g.mesh.position.z) > 35) g.vel.z *= -0.7;
+    if (Math.abs(g.mesh.position.x) > 36) g.vel.x *= -0.7;
+    if (Math.abs(g.mesh.position.z) > 36) g.vel.z *= -0.7;
 
     if (g.timer <= 0) {
       explodeGrenade(g.mesh.position.clone());
@@ -1266,25 +1347,31 @@ function listenToArena(code) {
 
       init3DArena(data.currentMap);
 
-      // Hvis værten har valgt nyt map eller startet ny runde
       if (loadedMapKey !== data.currentMap) {
         buildMapGeometry(data.currentMap);
       }
+
       if ((data.roundNum || 1) !== currentRoundNum) {
         currentRoundNum = data.roundNum || 1;
         isDead = false;
+        isMouseDown = false;
         myHp = 100;
         grenadesLeft = 2;
+        velY = 0;
         document.getElementById("hud-grenades").textContent = 2;
         equipWeapon("RIFLE");
+
         const myP = playersObj[myId];
         if (myP) {
           playerPos.set(myP.x, EYE_HEIGHT, myP.z);
           yaw = myP.ry || 0;
         }
+
+        // Vis "KLAR TIL NY RUNDE"-knap så muselåsen genaktiveres rent uden freeze!
+        document.getElementById("lock-overlay-title").textContent = `RUNDE ${currentRoundNum} · ${MAP_NAMES[data.currentMap] || ""}`;
+        document.getElementById("pointer-lock-overlay").classList.remove("hidden");
       }
 
-      // Live Leaderboard
       const sortedPlayers = Object.entries(playersObj).sort((a, b) => (b[1].kills || 0) - (a[1].kills || 0));
       const lbEl = document.getElementById("hud-leaderboard");
       lbEl.innerHTML = "";
@@ -1351,7 +1438,11 @@ function listenToArena(code) {
     }
 
     if (data.status === "finished") {
-      document.exitPointerLock();
+      isMouseDown = false;
+      try {
+        if (document.pointerLockElement) document.exitPointerLock();
+      } catch (e) {}
+
       document.getElementById("pointer-lock-overlay").classList.add("hidden");
       const modal = document.getElementById("gameover-modal");
       const iWon = data.winnerId === myId;
@@ -1406,7 +1497,7 @@ const clock = new THREE.Clock();
 function checkHorizontalCollision(nx, nz, feetY) {
   const r = 0.42;
   for (const c of colliders) {
-    if (feetY >= c.maxY - 0.08) continue;
+    if (feetY >= c.maxY - 0.12) continue;
     if (feetY + EYE_HEIGHT <= c.minY) continue;
     if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
       return true;
@@ -1420,7 +1511,7 @@ function getGroundHeightUnderPlayer(px, pz, currentFeetY) {
   const r = 0.38;
   for (const c of colliders) {
     if (px + r > c.minX && px - r < c.maxX && pz + r > c.minZ && pz - r < c.maxZ) {
-      if (currentFeetY >= c.maxY - 0.25 && c.maxY > highestFloor) {
+      if (currentFeetY >= c.maxY - 0.45 && c.maxY > highestFloor) {
         highestFloor = c.maxY;
       }
     }
@@ -1454,8 +1545,23 @@ function animate() {
     const nextX = playerPos.x + move.x * speed * dt;
     const nextZ = playerPos.z + move.z * speed * dt;
 
-    if (!checkHorizontalCollision(nextX, playerPos.z, feetY)) playerPos.x = nextX;
-    if (!checkHorizontalCollision(playerPos.x, nextZ, feetY)) playerPos.z = nextZ;
+    // Automatisk trin-opstigning (op til 0.45m) så man kan løbe glidende op ad trapper uden at hoppe!
+    const stepGroundX = getGroundHeightUnderPlayer(nextX, playerPos.z, feetY);
+    if (!checkHorizontalCollision(nextX, playerPos.z, Math.max(feetY, stepGroundX))) {
+      playerPos.x = nextX;
+      if (stepGroundX > feetY && stepGroundX - feetY <= 0.45) {
+        playerPos.y = stepGroundX + EYE_HEIGHT;
+      }
+    }
+
+    const curFeetY = playerPos.y - EYE_HEIGHT;
+    const stepGroundZ = getGroundHeightUnderPlayer(playerPos.x, nextZ, curFeetY);
+    if (!checkHorizontalCollision(playerPos.x, nextZ, Math.max(curFeetY, stepGroundZ))) {
+      playerPos.z = nextZ;
+      if (stepGroundZ > curFeetY && stepGroundZ - curFeetY <= 0.45) {
+        playerPos.y = stepGroundZ + EYE_HEIGHT;
+      }
+    }
 
     velY -= 22 * dt;
     playerPos.y += velY * dt;
