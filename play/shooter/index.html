@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="shooter.css" />
 </head>
 <body>
-  <!-- TOP HEADER (Skjules automatisk under selve 3D-kampen) -->
   <header id="main-header" class="site-header">
     <div class="container header-inner">
       <a class="brand" href="../../index.html">NFCMEDIA.DK</a>
@@ -28,7 +27,7 @@
     <div class="shooter-card">
       <p class="lead" style="text-align:center;">NFCMEDIA ARENA · 1V1 FPS</p>
       <h1 class="shooter-title">3D ARENA SHOOTER</h1>
-      <p class="sub-text">Kræver tastatur & mus (WASD + Mellemrum + Klik for at skyde). Først til 5 kills!</p>
+      <p class="sub-text">WASD: Løb · SPACE: Hop · VENSTREKLIK: Skyd · G / HØJREKLIK: Granat</p>
 
       <div class="input-group">
         <label for="player-name">DIT SPILLERNAVN</label>
@@ -38,7 +37,16 @@
       <div class="lobby-grid">
         <div class="action-box">
           <h3>OPRET ARENA</h3>
-          <p>Start en ny 1v1 kamp og del koden med din ven.</p>
+          <p>Vælg antal kills og del koden med din ven.</p>
+          <div class="setting-row">
+            <label for="setting-kills">SPIL TIL ANTAL KILLS</label>
+            <select id="setting-kills">
+              <option value="3">Først til 3 kills (Hurtig)</option>
+              <option value="5" selected>Først til 5 kills (Standard)</option>
+              <option value="10">Først til 10 kills (Lang)</option>
+              <option value="15">Først til 15 kills (Maraton)</option>
+            </select>
+          </div>
           <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
         </div>
 
@@ -63,6 +71,7 @@
       <p class="lead">VENTER PÅ MODSTANDER...</p>
       <h2>DEL DENNE ARENA-KODE:</h2>
       <div class="code-display" id="display-room-code">----</div>
+      <p id="waiting-rules-info" class="sub-text" style="margin-bottom:14px;"></p>
       <div>
         <button id="copy-code-btn" class="btn-secondary">KOPIER KODE</button>
       </div>
@@ -76,6 +85,10 @@
 
     <!-- SIGTEKORN & HITMARKER -->
     <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
       <div class="ch-dot"></div>
       <div id="hitmarker">✕</div>
     </div>
@@ -89,34 +102,43 @@
         <span id="hud-p1-name">Spiller 1</span>
         <strong id="hud-p1-kills">0</strong>
       </div>
-      <div class="hud-mid">FØRST TIL 5 KILLS · KODE: <span id="hud-code">----</span></div>
+      <div class="hud-mid">FØRST TIL <span id="hud-target-kills">5</span> · KODE: <span id="hud-code">----</span></div>
       <div class="score-pill p2-pill">
         <strong id="hud-p2-kills">0</strong>
         <span id="hud-p2-name">Spiller 2</span>
       </div>
     </div>
 
-    <!-- KILL FEED BESKED -->
+    <!-- KILL FEED / PICKUP BESKED -->
     <div id="kill-banner" class="kill-banner hidden"></div>
 
-    <!-- BUND HUD: LIV (HP) -->
+    <!-- BUND HUD: LIV, VÅBEN & GRANATER -->
     <div class="arena-hud-bottom">
       <div class="hp-box">
         <span class="hp-label">HP</span>
         <div class="hp-bar-bg">
           <div id="hp-bar-fill" class="hp-bar-fill" style="width:100%;"></div>
         </div>
-        <span id="hp-text" class="hp-number">100</span>
+        <span id="hp-number" class="hp-number">100</span>
       </div>
-      <div class="controls-hint">WASD: Løb · SPACE: Hop · KLIK: Skyd · ESC: Slip mus</div>
+
+      <div class="weapon-hud-box">
+        <div class="weapon-badge" id="hud-weapon-name">RIFLE</div>
+        <div class="grenade-badge">💣 <span id="hud-grenades">2</span> (G / Højreklik)</div>
+      </div>
+
+      <div class="controls-hint">WASD: Løb · SPACE: Hop · KLIK: Skyd · ESC: Pause / Menu</div>
     </div>
 
-    <!-- KLIK FOR AT LÅSE MUSEN OVERLAY -->
+    <!-- PAUSE / START OVERLAY (VED ESC) -->
     <div id="pointer-lock-overlay" class="lock-overlay">
       <div class="lock-box">
-        <h2>KLIK FOR AT GÅ I KAMP</h2>
-        <p>Brug <strong>WASD</strong> til at bevæge dig, <strong>Mellemrum</strong> til at hoppe og <strong>Musen</strong> til at sigte og skyde.</p>
-        <button id="start-lock-btn" class="btn-primary">START / FORTSÆT</button>
+        <h2>PAUSE / KLAR TIL KAMP</h2>
+        <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Venstreklik</strong>: Skyd · <strong>G / Højreklik</strong>: Kast granat. Saml lysende kasser op på banen for bedre våben!</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button id="start-lock-btn" class="btn-primary">FORTSÆT KAMP</button>
+          <button onclick="location.href='../index.html'" class="btn-secondary" style="width:100%;">← TILBAGE TIL MENU</button>
+        </div>
       </div>
     </div>
 
