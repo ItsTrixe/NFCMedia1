@@ -25,7 +25,7 @@
   <!-- SKÆRM 1: LOBBY START -->
   <main id="lobby-screen" class="lobby-container">
     <div class="shooter-card">
-      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · MULTIPLAYER FPS (OP TIL 6 SPILLERE)</p>
+      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · MULTIPLAYER FPS (2–6 SPILLERE)</p>
       <h1 class="shooter-title">3D ARENA SHOOTER</h1>
       <p class="sub-text">WASD: Løb · SPACE: Hop · HOLD VENSTREKLIK: Skyd · G / HØJREKLIK: Granat</p>
 
@@ -37,16 +37,32 @@
       <div class="lobby-grid">
         <div class="action-box">
           <h3>OPRET ARENA</h3>
-          <p>Start en lobby for 2–6 spillere og del koden.</p>
-          <div class="setting-row">
-            <label for="setting-kills">SPIL TIL ANTAL KILLS</label>
-            <select id="setting-kills">
-              <option value="5">Først til 5 kills (Hurtig)</option>
-              <option value="10" selected>Først til 10 kills (Standard)</option>
-              <option value="15">Først til 15 kills (Lang)</option>
-              <option value="25">Først til 25 kills (Kaos)</option>
-            </select>
+          <p>Vælg map og antal kills før start.</p>
+
+          <div class="settings-two-col">
+            <div class="setting-row">
+              <label for="setting-map">VÆLG MAP</label>
+              <select id="setting-map">
+                <option value="RANDOM" selected>🎲 Random Map</option>
+                <option value="CYBER">🏙️ Cyber Arena</option>
+                <option value="DESERT">🏜️ Ørken Tempel</option>
+                <option value="ARCTIC">❄️ Arktisk Base</option>
+                <option value="VOLCANO">🌋 Magma Vulkan</option>
+                <option value="FOREST">🌲 Skov-Bunker</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <label for="setting-kills">ANTAL KILLS</label>
+              <select id="setting-kills">
+                <option value="5">Først til 5 kills</option>
+                <option value="10" selected>Først til 10 kills</option>
+                <option value="15">Først til 15 kills</option>
+                <option value="25">Først til 25 kills</option>
+              </select>
+            </div>
           </div>
+
           <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
         </div>
 
@@ -65,7 +81,7 @@
     </div>
   </main>
 
-  <!-- SKÆRM 2: VENTERUM (LOBBY MED OP TIL 6 SPILLERE) -->
+  <!-- SKÆRM 2: VENTERUM -->
   <section id="waiting-screen" class="lobby-container hidden">
     <div class="shooter-card" style="text-align:center;">
       <p class="lead">ARENA LOBBY · KLAR TIL KAMP</p>
@@ -104,19 +120,19 @@
       <div id="hitmarker">✕</div>
     </div>
 
-    <!-- SKADE-FLASH PÅ SKÆRMEN -->
     <div id="damage-flash"></div>
 
-    <!-- TOP SCOREBOARD HUD (LIVE RANKING FOR ALLE SPILLERE) -->
+    <!-- TOP SCOREBOARD HUD -->
     <div class="arena-hud-top">
       <div id="hud-leaderboard" class="leaderboard-strip"></div>
-      <div class="hud-mid">FØRST TIL <span id="hud-target-kills">10</span> · KODE: <span id="hud-code">----</span></div>
+      <div class="hud-mid">
+        <span id="hud-map-name">MAP</span> · FØRST TIL <span id="hud-target-kills">10</span> · KODE: <span id="hud-code">----</span>
+      </div>
     </div>
 
-    <!-- KILL FEED / PICKUP BESKED -->
     <div id="kill-banner" class="kill-banner hidden"></div>
 
-    <!-- BUND HUD: LIV, VÅBEN & GRANATER -->
+    <!-- BUND HUD -->
     <div class="arena-hud-bottom">
       <div class="hp-box">
         <span class="hp-label">HP</span>
@@ -134,11 +150,11 @@
       <div class="controls-hint">WASD: Løb · SPACE: Hop · HOLD KLIK: Skyd · ESC: Pause / Menu</div>
     </div>
 
-    <!-- PAUSE / START OVERLAY (VED ESC) -->
+    <!-- PAUSE / START OVERLAY -->
     <div id="pointer-lock-overlay" class="lock-overlay">
       <div class="lock-box">
         <h2>PAUSE / KLAR TIL KAMP</h2>
-        <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Hold Venstreklik</strong>: Fuldautomatisk ild · <strong>G / Højreklik</strong>: Kast granat.</p>
+        <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Hold Venstreklik</strong>: Skyd · <strong>G / Højreklik</strong>: Kast granat.</p>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <button id="start-lock-btn" class="btn-primary">FORTSÆT KAMP</button>
           <button onclick="location.href='../index.html'" class="btn-secondary" style="width:100%;">← TILBAGE TIL MENU</button>
@@ -146,13 +162,31 @@
       </div>
     </div>
 
-    <!-- KAMP SLUT MODAL -->
+    <!-- KAMP SLUT MODAL MED MAP-VÆLGER TIL NÆSTE RUNDE -->
     <div id="gameover-modal" class="lock-overlay hidden">
-      <div class="lock-box" style="text-align:center;">
+      <div class="lock-box gameover-box" style="text-align:center;">
         <p class="lead">KAMPEN ER AFGJORT</p>
-        <h2 id="gameover-title" style="font-size:32px; margin:8px 0;">DU VANDT! 🏆</h2>
+        <h2 id="gameover-title" style="font-size:30px; margin:6px 0;">DU VANDT! 🏆</h2>
         <div id="gameover-score" class="final-standings"></div>
-        <button onclick="location.href='../index.html'" class="btn-primary" style="margin-top:18px;">TILBAGE TIL ALLE SPIL</button>
+
+        <!-- HOST KAN VÆLGE NÆSTE MAP DIREKTE -->
+        <div id="next-map-host-section" class="next-map-section hidden">
+          <p class="next-map-label">VÆLG NÆSTE MAP FOR AT SPILLE VIDERE:</p>
+          <div class="next-map-grid">
+            <button class="map-vote-btn" data-map="RANDOM">🎲 Random</button>
+            <button class="map-vote-btn" data-map="CYBER">🏙️ Cyber Arena</button>
+            <button class="map-vote-btn" data-map="DESERT">🏜️ Ørken Tempel</button>
+            <button class="map-vote-btn" data-map="ARCTIC">❄️ Arktisk Base</button>
+            <button class="map-vote-btn" data-map="VOLCANO">🌋 Magma Vulkan</button>
+            <button class="map-vote-btn" data-map="FOREST">🌲 Skov-Bunker</button>
+          </div>
+        </div>
+
+        <p id="next-map-guest-msg" class="sub-text hidden" style="margin-top:16px;">
+          Venter på at lobby-leaderen vælger næste map...
+        </p>
+
+        <button onclick="location.href='../index.html'" class="btn-secondary" style="margin-top:16px; width:100%;">← GÅ TIL MENU</button>
       </div>
     </div>
   </div>
