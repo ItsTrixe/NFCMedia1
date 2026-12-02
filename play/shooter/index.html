@@ -25,9 +25,9 @@
   <!-- SKÆRM 1: LOBBY START -->
   <main id="lobby-screen" class="lobby-container">
     <div class="shooter-card">
-      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · 1V1 FPS</p>
+      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · MULTIPLAYER FPS (OP TIL 6 SPILLERE)</p>
       <h1 class="shooter-title">3D ARENA SHOOTER</h1>
-      <p class="sub-text">WASD: Løb · SPACE: Hop · VENSTREKLIK: Skyd · G / HØJREKLIK: Granat</p>
+      <p class="sub-text">WASD: Løb · SPACE: Hop · HOLD VENSTREKLIK: Skyd · G / HØJREKLIK: Granat</p>
 
       <div class="input-group">
         <label for="player-name">DIT SPILLERNAVN</label>
@@ -37,14 +37,14 @@
       <div class="lobby-grid">
         <div class="action-box">
           <h3>OPRET ARENA</h3>
-          <p>Vælg antal kills og del koden med din ven.</p>
+          <p>Start en lobby for 2–6 spillere og del koden.</p>
           <div class="setting-row">
             <label for="setting-kills">SPIL TIL ANTAL KILLS</label>
             <select id="setting-kills">
-              <option value="3">Først til 3 kills (Hurtig)</option>
-              <option value="5" selected>Først til 5 kills (Standard)</option>
-              <option value="10">Først til 10 kills (Lang)</option>
-              <option value="15">Først til 15 kills (Maraton)</option>
+              <option value="5">Først til 5 kills (Hurtig)</option>
+              <option value="10" selected>Først til 10 kills (Standard)</option>
+              <option value="15">Først til 15 kills (Lang)</option>
+              <option value="25">Først til 25 kills (Kaos)</option>
             </select>
           </div>
           <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
@@ -65,17 +65,28 @@
     </div>
   </main>
 
-  <!-- SKÆRM 2: VENTER PÅ MODSTANDER -->
+  <!-- SKÆRM 2: VENTERUM (LOBBY MED OP TIL 6 SPILLERE) -->
   <section id="waiting-screen" class="lobby-container hidden">
     <div class="shooter-card" style="text-align:center;">
-      <p class="lead">VENTER PÅ MODSTANDER...</p>
-      <h2>DEL DENNE ARENA-KODE:</h2>
+      <p class="lead">ARENA LOBBY · KLAR TIL KAMP</p>
+      <h2>DEL DENNE ARENA-KODE MED JERES VENNER:</h2>
       <div class="code-display" id="display-room-code">----</div>
       <p id="waiting-rules-info" class="sub-text" style="margin-bottom:14px;"></p>
-      <div>
+
+      <div style="margin-bottom:20px;">
         <button id="copy-code-btn" class="btn-secondary">KOPIER KODE</button>
+        <p id="copy-feedback" class="copy-feedback"></p>
       </div>
-      <p id="copy-feedback" class="copy-feedback"></p>
+
+      <div class="lobby-players-box">
+        <div class="lobby-players-title">SPILLERE I LOBBYEN (<span id="lobby-player-count">1</span>/6)</div>
+        <div id="lobby-players-list" class="lobby-players-list"></div>
+      </div>
+
+      <div style="max-width:340px; margin:20px auto 0;">
+        <button id="host-start-btn" class="btn-primary hidden">START KAMPEN NU 🔫</button>
+        <p id="guest-wait-msg" class="sub-text hidden">Venter på at lobby-leaderen starter kampen...</p>
+      </div>
     </div>
   </section>
 
@@ -96,17 +107,10 @@
     <!-- SKADE-FLASH PÅ SKÆRMEN -->
     <div id="damage-flash"></div>
 
-    <!-- TOP SCOREBOARD HUD -->
+    <!-- TOP SCOREBOARD HUD (LIVE RANKING FOR ALLE SPILLERE) -->
     <div class="arena-hud-top">
-      <div class="score-pill p1-pill">
-        <span id="hud-p1-name">Spiller 1</span>
-        <strong id="hud-p1-kills">0</strong>
-      </div>
-      <div class="hud-mid">FØRST TIL <span id="hud-target-kills">5</span> · KODE: <span id="hud-code">----</span></div>
-      <div class="score-pill p2-pill">
-        <strong id="hud-p2-kills">0</strong>
-        <span id="hud-p2-name">Spiller 2</span>
-      </div>
+      <div id="hud-leaderboard" class="leaderboard-strip"></div>
+      <div class="hud-mid">FØRST TIL <span id="hud-target-kills">10</span> · KODE: <span id="hud-code">----</span></div>
     </div>
 
     <!-- KILL FEED / PICKUP BESKED -->
@@ -123,18 +127,18 @@
       </div>
 
       <div class="weapon-hud-box">
-        <div class="weapon-badge" id="hud-weapon-name">RIFLE</div>
+        <div class="weapon-badge" id="hud-weapon-name">ASSAULT RIFLE</div>
         <div class="grenade-badge">💣 <span id="hud-grenades">2</span> (G / Højreklik)</div>
       </div>
 
-      <div class="controls-hint">WASD: Løb · SPACE: Hop · KLIK: Skyd · ESC: Pause / Menu</div>
+      <div class="controls-hint">WASD: Løb · SPACE: Hop · HOLD KLIK: Skyd · ESC: Pause / Menu</div>
     </div>
 
     <!-- PAUSE / START OVERLAY (VED ESC) -->
     <div id="pointer-lock-overlay" class="lock-overlay">
       <div class="lock-box">
         <h2>PAUSE / KLAR TIL KAMP</h2>
-        <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Venstreklik</strong>: Skyd · <strong>G / Højreklik</strong>: Kast granat. Saml lysende kasser op på banen for bedre våben!</p>
+        <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Hold Venstreklik</strong>: Fuldautomatisk ild · <strong>G / Højreklik</strong>: Kast granat.</p>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <button id="start-lock-btn" class="btn-primary">FORTSÆT KAMP</button>
           <button onclick="location.href='../index.html'" class="btn-secondary" style="width:100%;">← TILBAGE TIL MENU</button>
@@ -146,9 +150,9 @@
     <div id="gameover-modal" class="lock-overlay hidden">
       <div class="lock-box" style="text-align:center;">
         <p class="lead">KAMPEN ER AFGJORT</p>
-        <h2 id="gameover-title" style="font-size:34px; margin:8px 0;">DU VANDT! 🏆</h2>
-        <p id="gameover-score" style="font-weight:800; font-size:18px; margin-bottom:20px;"></p>
-        <button onclick="location.href='../index.html'" class="btn-primary">TILBAGE TIL ALLE SPIL</button>
+        <h2 id="gameover-title" style="font-size:32px; margin:8px 0;">DU VANDT! 🏆</h2>
+        <div id="gameover-score" class="final-standings"></div>
+        <button onclick="location.href='../index.html'" class="btn-primary" style="margin-top:18px;">TILBAGE TIL ALLE SPIL</button>
       </div>
     </div>
   </div>
