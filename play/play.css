@@ -1,72 +1,36 @@
-.hidden { display: none !important; }
-
 /* =========================================================
-   SPILAFTEN-BORD BAGGRUND (Valnøddebord, spotlys, kaffekrus & rekvisitter)
+   SPILAFTEN-BORD BAGGRUND (Vandrette egeplanker uden gitter)
    ========================================================= */
 body.tabletop-body {
   position: relative;
   min-height: 100vh;
-  background-color: #2b180c;
+  background-color: #6b4423;
   background-image:
-    /* Varmt loftlys ned midt på spillebrættet */
-    radial-gradient(ellipse at 50% 48%, rgba(255, 224, 178, 0.28) 0%, rgba(45, 22, 10, 0.45) 58%, rgba(12, 6, 2, 0.92) 100%),
-    /* Bordplade-samlinger (planker på tværs) */
+    /* Varmt spotlys midt på bordet og blød skygge i kanterne */
+    radial-gradient(ellipse at 50% 48%, rgba(255, 226, 185, 0.24) 0%, rgba(42, 22, 8, 0.35) 62%, rgba(14, 7, 2, 0.85) 100%),
+    /* Vandrette plankesamlinger (kun én retning = intet gitter!) */
     repeating-linear-gradient(
       180deg,
-      rgba(15, 7, 2, 0.32) 0px,
-      rgba(15, 7, 2, 0.32) 3px,
-      rgba(255, 210, 160, 0.05) 3px,
-      rgba(255, 210, 160, 0.05) 5px,
-      transparent 5px,
-      transparent 95px
+      rgba(28, 14, 4, 0.45) 0px,
+      rgba(28, 14, 4, 0.45) 2px,
+      rgba(255, 220, 175, 0.08) 2px,
+      rgba(255, 220, 175, 0.08) 4px,
+      rgba(130, 82, 42, 0.15) 4px,
+      rgba(95, 58, 28, 0.2) 110px
     ),
-    /* Fin træstruktur */
+    /* Subtile vandrette træårer i plankerne */
     repeating-linear-gradient(
-      90deg,
-      rgba(20, 9, 3, 0.14) 0px,
-      rgba(20, 9, 3, 0.14) 1px,
-      transparent 1px,
-      transparent 14px
+      180deg,
+      transparent 0px,
+      transparent 9px,
+      rgba(35, 18, 6, 0.06) 10px,
+      transparent 11px,
+      transparent 23px
     ),
-    linear-gradient(180deg, #6e3f20 0%, #522d15 50%, #361c0b 100%);
+    linear-gradient(180deg, #8c5a32 0%, #754825 50%, #593519 100%);
   color: var(--text);
   overflow-x: hidden;
 }
-
-/* Kaffekrus på bordet til højre */
-body.tabletop-body::after {
-  content: "";
-  position: fixed;
-  right: 3%;
-  bottom: 6%;
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, #2b170b 58%, #e5e5e0 61%, #ffffff 74%, #c4c4be 100%);
-  box-shadow:
-    -14px 18px 28px rgba(0, 0, 0, 0.65),
-    0 0 0 4px rgba(32, 14, 4, 0.25);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Kaffering + brik-boks på bordet til venstre */
-body.tabletop-body::before {
-  content: "";
-  position: fixed;
-  left: 4%;
-  bottom: 9%;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  border: 3px solid rgba(25, 11, 3, 0.32);
-  box-shadow:
-    22px -30px 0 -12px rgba(25, 11, 3, 0.22),
-    -8px 18px 22px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  z-index: 0;
-}
-
 .game-viewport {
   position: relative;
   z-index: 1;
