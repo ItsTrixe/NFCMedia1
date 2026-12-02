@@ -221,7 +221,7 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
 }
 .leaderboard-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .score-pill, .hud-mid {
-  background: rgba(15, 19, 26, 0.88);
+  background: rgba(15, 19, 26, 0.85);
   color: #fff;
   padding: 6px 14px;
   border-radius: 999px;
@@ -238,7 +238,7 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
   border-radius: 999px;
   font-size: 13px;
 }
-.hud-mid { font-size: 10px; letter-spacing: 0.1em; color: rgba(255,255,255,0.85); }
+.hud-mid { font-size: 10px; letter-spacing: 0.1em; color: rgba(255,255,255,0.9); }
 
 .kill-banner {
   position: fixed;
@@ -272,7 +272,7 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(15, 19, 26, 0.9);
+  background: rgba(15, 19, 26, 0.88);
   padding: 12px 18px;
   border-radius: 18px;
   border: 1px solid rgba(255,255,255,0.14);
@@ -306,7 +306,7 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
 
 .controls-hint {
   background: rgba(15, 19, 26, 0.78);
-  color: rgba(255,255,255,0.78);
+  color: rgba(255,255,255,0.85);
   padding: 8px 14px;
   border-radius: 999px;
   font-size: 11px;
@@ -316,13 +316,16 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
 .lock-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 12, 18, 0.84);
+  background: rgba(10, 12, 18, 0.82);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   z-index: 50;
+}
+#gameover-modal {
+  z-index: 60;
 }
 .lock-box {
   background: #f8f8f5;
@@ -355,7 +358,6 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
   border: 1px solid rgba(0,0,0,0.08);
 }
 
-/* Næste map-vælger efter kamp */
 .next-map-section {
   margin-top: 18px;
   padding-top: 16px;
@@ -377,7 +379,7 @@ input[type="text"]:focus, select:focus { border-color: #141414; }
   background: #141414;
   color: #fff;
   border: none;
-  padding: 11px 10px;
+  padding: 12px 10px;
   border-radius: 14px;
   font-family: inherit;
   font-size: 12px;
