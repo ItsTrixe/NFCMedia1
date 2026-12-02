@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Play · NFCMedia</title>
+  <title>Hvem er hvem? · NFCMedia Play</title>
   <link rel="icon" href="../assets/favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="play.css" />
 </head>
-<body>
+<body class="tabletop-body">
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="../index.html">NFCMEDIA.DK</a>
@@ -25,80 +25,153 @@
     </div>
   </header>
 
-  <main class="container play-wrapper">
-    <h1 class="page-title">NFCMEDIA PLAY</h1>
+  <main class="game-viewport">
+    <!-- SKÆRM 1: LOBBY START & SETTINGS -->
+    <section id="lobby-screen" class="center-panel">
+      <div class="play-card">
+        <p class="lead" style="text-align:center;">NFCMEDIA PLAY · 1V1</p>
+        <h1 class="game-logo-title">HVEM ER HVEM?</h1>
 
-    <!-- SKÆRM 1: LOBBY START -->
-    <section id="lobby-screen" class="play-card">
-      <p class="lead" style="text-align:center;">1V1 MINIGAMES · HVEM ER HVEM?</p>
-      
-      <div class="input-group">
-        <label for="player-name">DIT NAVN</label>
-        <input type="text" id="player-name" placeholder="F.eks. Tristan" maxlength="16" />
-      </div>
-
-      <div class="lobby-actions">
-        <div class="action-box">
-          <h3>START NYT SPIL</h3>
-          <p>Opret en lobby og del koden med din ven.</p>
-          <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
+        <div class="input-group">
+          <label for="player-name">DIT NAVN</label>
+          <input type="text" id="player-name" placeholder="F.eks. Tristan" maxlength="16" />
         </div>
 
-        <div class="action-divider">ELLER</div>
+        <div class="lobby-actions">
+          <!-- OPRET LOBBY MED SETTINGS -->
+          <div class="action-box">
+            <h3>OPRET NY LOBBY</h3>
+            <p class="box-sub">Du er lobby-leader og vælger reglerne.</p>
 
-        <div class="action-box">
-          <h3>JOIN LOBBY</h3>
-          <p>Indtast den 4-bogstavs kode fra din ven.</p>
-          <div class="join-row">
-            <input type="text" id="room-code-input" placeholder="KODE" maxlength="4" />
-            <button id="join-btn" class="btn-secondary">JOIN</button>
+            <div class="settings-grid">
+              <div class="setting-item">
+                <label for="setting-count">ANTAL PERSONER</label>
+                <select id="setting-count">
+                  <option value="10">10 personer (Hurtig)</option>
+                  <option value="20" selected>20 personer (Standard)</option>
+                  <option value="30">30 personer (Kæmpe)</option>
+                </select>
+              </div>
+              <div class="setting-item">
+                <label for="setting-rounds">ANTAL RUNDER</label>
+                <select id="setting-rounds">
+                  <option value="1">1 runde</option>
+                  <option value="3" selected>Bedst af 3 (Først til 2)</option>
+                  <option value="5">Bedst af 5 (Først til 3)</option>
+                  <option value="99">Frie runder (Uendelig)</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
           </div>
-        </div>
-      </div>
-      <p id="lobby-error" class="error-msg"></p>
-    </section>
 
-    <!-- SKÆRM 2: VENTER PÅ MODSTANDER -->
-    <section id="waiting-screen" class="play-card hidden" style="text-align:center;">
-      <p class="lead">VENTER PÅ MODSTANDER...</p>
-      <h2>DEL DENNE KODE MED DIN VEN:</h2>
-      <div class="code-display" id="display-room-code">----</div>
-      <button id="copy-link-btn" class="btn-secondary">KOPIER INVITATIONSLINK</button>
-      <p id="copy-feedback" class="copy-feedback"></p>
-    </section>
+          <div class="action-divider">ELLER</div>
 
-    <!-- SKÆRM 3: SELVE SPILLET -->
-    <section id="game-screen" class="hidden">
-      <div class="game-top-bar play-card">
-        <div class="secret-box">
-          <span class="badge-label">DIN HEMMELIGE PERSON</span>
-          <div class="secret-card-preview">
-            <img id="my-secret-img" src="" alt="Din person">
-            <div>
-              <strong id="my-secret-name">---</strong>
-              <small>Modstanderen skal gætte dig!</small>
+          <!-- JOIN LOBBY -->
+          <div class="action-box">
+            <h3>JOIN LOBBY</h3>
+            <p class="box-sub">Indtast den 4-tegns kode fra din ven.</p>
+            <div class="join-row">
+              <input type="text" id="room-code-input" placeholder="KODE" maxlength="4" />
+              <button id="join-btn" class="btn-secondary">JOIN</button>
             </div>
           </div>
         </div>
+        <p id="lobby-error" class="error-msg"></p>
+      </div>
+    </section>
 
-        <div class="match-info">
-          <div class="players-vs">
-            <span id="p1-label">Spiller 1</span> <strong>VS</strong> <span id="p2-label">Spiller 2</span>
+    <!-- SKÆRM 2: VENTER PÅ MODSTANDER -->
+    <section id="waiting-screen" class="center-panel hidden">
+      <div class="play-card" style="text-align:center;">
+        <p class="lead">VENTER PÅ MODSTANDER...</p>
+        <h2>DEL DENNE KODE MED DIN VEN:</h2>
+        <div class="code-display" id="display-room-code">----</div>
+        <p id="waiting-settings-info" class="box-sub"></p>
+        <button id="copy-link-btn" class="btn-secondary">KOPIER INVITATIONSLINK</button>
+        <p id="copy-feedback" class="copy-feedback"></p>
+      </div>
+    </section>
+
+    <!-- SKÆRM 3: VÆLG DIN HEMMELIGE PERSON -->
+    <section id="pick-screen" class="center-panel hidden">
+      <div class="play-card pick-panel">
+        <div class="pick-header">
+          <div>
+            <span class="round-pill" id="pick-round-badge">RUNDE 1</span>
+            <h2>VÆLG DIN HEMMELIGE PERSON</h2>
+            <p class="box-sub">Klik på den person, din modstander skal prøve at gætte.</p>
           </div>
-          <p class="helper-text">Klik på brikkerne for at vende dem ned, når I stiller spørgsmål.</p>
-          <button id="open-guess-btn" class="btn-primary">GÆT MODSTANDERENS PERSON</button>
+          <button id="random-pick-btn" class="btn-secondary">🎲 TILFÆLDIG</button>
+        </div>
+
+        <div id="pick-grid" class="pick-grid"></div>
+
+        <div class="pick-footer">
+          <span id="pick-status-text">Vælg en person på listen ovenfor...</span>
+          <button id="confirm-secret-btn" class="btn-primary" disabled>LÅS VALG</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKÆRM 4: DET FYSISKE SPILLEBRÆT -->
+    <section id="game-screen" class="board-arena hidden">
+      <!-- TOP HUD (Som på billedet) -->
+      <div class="top-hud">
+        <div class="hud-players">
+          <span class="player-pill blue-dot"><span id="hud-p1-name">Spiller 1</span> <strong id="hud-p1-score">0</strong></span>
+          <span class="vs-text">mod</span>
+          <span class="player-pill red-dot"><span id="hud-p2-name">Spiller 2</span> <strong id="hud-p2-score">0</strong></span>
+        </div>
+
+        <div class="hud-center-badge" id="opponent-remaining-badge">
+          Modstanderens bræt: 20 tilbage
+        </div>
+
+        <div class="hud-right-badges">
+          <span class="hud-tag" id="hud-round-label">RUNDE 1</span>
+          <span class="hud-tag" id="hud-room-code">----</span>
         </div>
       </div>
 
-      <!-- SPILLEPLADE MED KARAKTERER -->
-      <div id="board-grid" class="board-grid"></div>
+      <!-- HOVEDARENA: BRÆTTER I MIDTEN + DIN PERSON TIL HØJRE -->
+      <div class="arena-layout">
+        <div class="boards-column">
+          <!-- MODSTANDERENS RØDE BRÆT (Øverst) -->
+          <div class="plastic-board red-board">
+            <div id="opponent-board-grid" class="flaps-grid opponent-flaps"></div>
+          </div>
+
+          <!-- DIT BLÅ BRÆT (Nederst) -->
+          <div class="plastic-board blue-board">
+            <div id="my-board-grid" class="flaps-grid my-flaps"></div>
+          </div>
+        </div>
+
+        <!-- HØJRE SIDEBAR: DIN PERSON + KNAPPER -->
+        <aside class="right-sidebar">
+          <div class="sidebar-card">
+            <span class="sidebar-pill">Din person</span>
+            <div class="physical-secret-card">
+              <div class="secret-photo-frame">
+                <img id="my-secret-img" src="" alt="Din person">
+              </div>
+              <div class="secret-name-tag" id="my-secret-name">---</div>
+            </div>
+          </div>
+
+          <button id="open-guess-btn" class="sidebar-btn guess-btn">🎯 Gæt modstander</button>
+          <button id="reset-flaps-btn" class="sidebar-btn">↺ Rejs alle brikker</button>
+        </aside>
+      </div>
     </section>
 
     <!-- GÆT MODAL -->
     <div id="guess-modal" class="modal hidden">
       <div class="modal-content play-card">
         <h3>HVEM ER MODSTANDEREN?</h3>
-        <p>Pas på! Gætter du forkert, vinder din modstander spillet.</p>
+        <p class="box-sub">Pas på! Gætter du forkert, vinder din modstander runden.</p>
         <select id="guess-select"></select>
         <div class="modal-btns">
           <button id="cancel-guess-btn" class="btn-secondary">ANNULLER</button>
@@ -107,23 +180,25 @@
       </div>
     </div>
 
-    <!-- RESULTAT MODAL -->
+    <!-- RUNDE / KAMP RESULTAT MODAL -->
     <div id="result-modal" class="modal hidden">
       <div class="modal-content play-card" style="text-align:center;">
-        <p class="lead" id="result-subtitle">SPILLET ER SLUT</p>
-        <h2 id="result-title" style="font-size:32px; margin:10px 0;">DU VANDT!</h2>
-        <p id="result-details"></p>
-        <button onclick="location.href='index.html'" class="btn-primary" style="margin-top:20px;">SPIL IGEN</button>
+        <p class="lead" id="result-subtitle">RUNDE SLUT</p>
+        <h2 id="result-title" style="font-size:32px; margin:8px 0;">DU VANDT RUNDEN!</h2>
+        <p id="result-details" class="box-sub"></p>
+        <div class="score-summary" id="result-scoreboard"></div>
+
+        <div id="next-round-controls" style="margin-top:20px;">
+          <button id="next-round-btn" class="btn-primary">START NÆSTE RUNDE</button>
+          <p id="waiting-host-next-msg" class="box-sub hidden">Venter på at lobby-leaderen starter næste runde...</p>
+        </div>
+
+        <button id="back-to-lobby-btn" onclick="location.href='index.html'" class="btn-secondary hidden" style="margin-top:16px; width:100%;">TILBAGE TIL START</button>
       </div>
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">© <span id="year"></span> NFCMedia</div>
-  </footer>
-
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
     (function(){
       const btn = document.querySelector('.nav-toggle');
       const nav = document.querySelector('.nav');
