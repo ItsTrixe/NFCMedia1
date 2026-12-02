@@ -16,39 +16,60 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // =========================================================================
-// JERES INTERNE KARAKTERER (Udskift navne og billeder her!)
-// Du kan lægge billeder i mappen play/chars/ (f.eks. "chars/tristan.jpg")
-// Lige nu bruger vi dit portræt + automatiske avatarer så I kan teste straks.
+// 30 KARAKTERER (Så lobby-leaderen kan vælge mellem 10, 20 eller 30!)
+// Udskift løbende navne og billeder med jeres egne venner/interne jokes.
 // =========================================================================
-const CHARACTERS = [
-  { id: 1,  name: "Tristan",   img: "../assets/portrait.jpg" },
-  { id: 2,  name: "Kamera-Mads", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Mads" },
-  { id: 3,  name: "Klipper-Sofie", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Sofie" },
+const ALL_CHARACTERS = [
+  { id: 1,  name: "Tristan",      img: "../assets/portrait.jpg" },
+  { id: 2,  name: "Kamera-Mads",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Mads" },
+  { id: 3,  name: "Sofie",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Sofie" },
   { id: 4,  name: "Drone-Kasper", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Kasper" },
-  { id: 5,  name: "Lyd-Emil",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Emil" },
-  { id: 6,  name: "NEXT-Lærer", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Laerer" },
-  { id: 7,  name: "Producer-Ida", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Ida" },
-  { id: 8,  name: "Gaffer-Noah", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Noah" },
+  { id: 5,  name: "Lyd-Emil",     img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Emil" },
+  { id: 6,  name: "NEXT-Lærer",   img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Laerer" },
+  { id: 7,  name: "Ida",          img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Ida" },
+  { id: 8,  name: "Gaffer-Noah",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Noah" },
   { id: 9,  name: "Praktikanten", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Praktikant" },
-  { id: 10, name: "Kunde-Karsten", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Karsten" },
-  { id: 11, name: "Sony-Nørden", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Sony" },
-  { id: 12, name: "Kaffe-Kongen", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Kaffe" }
+  { id: 10, name: "Karsten",      img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Karsten" },
+  { id: 11, name: "Sony-Nørden",  img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Sony" },
+  { id: 12, name: "Kaffe-Kongen", img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Kaffe" },
+  { id: 13, name: "Freja",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Freja" },
+  { id: 14, name: "Lucas",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Lucas" },
+  { id: 15, name: "Oliver",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Oliver" },
+  { id: 16, name: "Emma",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Emma" },
+  { id: 17, name: "William",      img: "https://api.dicebear.com/9.x/avataaars/svg?seed=William" },
+  { id: 18, name: "Clara",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Clara" },
+  { id: 19, name: "Malthe",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Malthe" },
+  { id: 20, name: "Alma",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Alma" },
+  { id: 21, name: "Oscar",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Oscar" },
+  { id: 22, name: "Agnes",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Agnes" },
+  { id: 23, name: "Victor",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Victor" },
+  { id: 24, name: "Ella",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Ella" },
+  { id: 25, name: "Anton",        img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Anton" },
+  { id: 26, name: "Nora",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Nora" },
+  { id: 27, name: "Alfred",       img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Alfred" },
+  { id: 28, name: "Ida-Marie",    img: "https://api.dicebear.com/9.x/avataaars/svg?seed=IdaMarie" },
+  { id: 29, name: "Carl",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Carl" },
+  { id: 30, name: "Luna",         img: "https://api.dicebear.com/9.x/avataaars/svg?seed=Luna" }
 ];
 
 // State
 let currentRoom = null;
-let myRole = null; // 'p1' eller 'p2'
+let myRole = null; // 'p1' (lobby leader) eller 'p2'
 let myName = "";
+let selectedSecretId = null;
+let activeCharacters = [];
+let renderedRoundKey = null;
+let roomCache = null;
 
-// DOM elements
+// Screens
 const lobbyScreen   = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
+const pickScreen    = document.getElementById("pick-screen");
 const gameScreen    = document.getElementById("game-screen");
 const errorMsg      = document.getElementById("lobby-error");
 const nameInput     = document.getElementById("player-name");
 const codeInput     = document.getElementById("room-code-input");
 
-// Tjek om der er ?code=XXXX i URL'en (fra invitationslink)
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("code")) {
   codeInput.value = urlParams.get("code").toUpperCase();
@@ -63,43 +84,53 @@ function generateRoomCode() {
   return code;
 }
 
-function getRandomCharacter() {
-  return CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+function showOnlyScreen(screenEl) {
+  [lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach(s => s.classList.add("hidden"));
+  screenEl.classList.remove("hidden");
 }
 
-// 1. OPRET LOBBY
+// =========================================================================
+// 1. OPRET LOBBY (Med settings)
+// =========================================================================
 document.getElementById("create-btn").addEventListener("click", async () => {
   myName = nameInput.value.trim() || "Spiller 1";
+  const charCount = Number(document.getElementById("setting-count").value);
+  const maxRounds = Number(document.getElementById("setting-rounds").value);
   const code = generateRoomCode();
-  const p1Char = getRandomCharacter();
-  const p2Char = getRandomCharacter();
 
   currentRoom = code;
   myRole = "p1";
 
   await set(ref(db, "rooms/" + code), {
     status: "waiting",
-    p1: { name: myName, secretId: p1Char.id },
-    p2: { name: "", secretId: p2Char.id },
-    winner: null,
+    round: 1,
+    settings: {
+      charCount: charCount,
+      maxRounds: maxRounds
+    },
+    p1: { name: myName, score: 0, secretId: null, remaining: charCount },
+    p2: { name: "", score: 0, secretId: null, remaining: charCount },
+    roundWinner: null,
     reason: ""
   });
 
   document.getElementById("display-room-code").textContent = code;
-  lobbyScreen.classList.add("hidden");
-  waitingScreen.classList.remove("hidden");
+  const roundTxt = maxRounds === 99 ? "Frie runder" : `Bedst af ${maxRounds}`;
+  document.getElementById("waiting-settings-info").textContent = `${charCount} personer · ${roundTxt}`;
 
+  showOnlyScreen(waitingScreen);
   listenToRoom(code);
 });
 
-// Kopier invitationslink
 document.getElementById("copy-link-btn").addEventListener("click", () => {
   const link = `${window.location.origin}${window.location.pathname}?code=${currentRoom}`;
   navigator.clipboard.writeText(link);
   document.getElementById("copy-feedback").textContent = "Link kopieret! Send det til din ven.";
 });
 
+// =========================================================================
 // 2. JOIN LOBBY
+// =========================================================================
 document.getElementById("join-btn").addEventListener("click", async () => {
   errorMsg.textContent = "";
   myName = nameInput.value.trim() || "Spiller 2";
@@ -128,74 +159,216 @@ document.getElementById("join-btn").addEventListener("click", async () => {
   myRole = "p2";
 
   await update(roomRef, {
-    status: "playing",
+    status: "picking",
     "p2/name": myName
   });
 
   listenToRoom(code);
 });
 
-// 3. LYT PÅ OPDATERINGER I LOBBYEN
+// =========================================================================
+// 3. LYT PÅ LOBBY STATE
+// =========================================================================
 function listenToRoom(code) {
-  onValue(ref(db, "rooms/" + code), (snapshot) => {
+  onValue(ref(db, "rooms/" + code), async (snapshot) => {
     const data = snapshot.val();
     if (!data) return;
+    roomCache = data;
 
-    if (data.status === "playing") {
-      lobbyScreen.classList.add("hidden");
-      waitingScreen.classList.add("hidden");
-      gameScreen.classList.remove("hidden");
-      setupBoard(data);
+    const charCount = data.settings?.charCount || 20;
+    activeCharacters = ALL_CHARACTERS.slice(0, charCount);
+
+    // FASE A: VÆLG HEMMELIG PERSON
+    if (data.status === "picking") {
+      document.getElementById("result-modal").classList.add("hidden");
+      showOnlyScreen(pickScreen);
+      renderPickScreen(data);
+
+      // Hvis begge har låst deres valg, starter lobby-leaderen (p1) runden
+      if (myRole === "p1" && data.p1.secretId && data.p2.secretId) {
+        await update(ref(db, "rooms/" + code), {
+          status: "playing",
+          "p1/remaining": charCount,
+          "p2/remaining": charCount
+        });
+      }
     }
 
-    if (data.status === "finished" && data.winner) {
-      showResult(data);
+    // FASE B: SELVE SPILLET
+    if (data.status === "playing") {
+      document.getElementById("result-modal").classList.add("hidden");
+      showOnlyScreen(gameScreen);
+      renderGameBoard(data);
+      updateLiveOpponentBoard(data);
+    }
+
+    // FASE C: RUNDE SLUT
+    if (data.status === "round_over") {
+      showRoundResult(data);
     }
   });
 }
 
-let boardInitialized = false;
-let roomDataCache = null;
+// =========================================================================
+// VÆLG HEMMELIG PERSON LOGIK
+// =========================================================================
+let lastPickRound = null;
 
-function setupBoard(data) {
-  roomDataCache = data;
-  if (boardInitialized) return;
-  boardInitialized = true;
+function renderPickScreen(data) {
+  document.getElementById("pick-round-badge").textContent = `RUNDE ${data.round}`;
+  const mySecret = data[myRole].secretId;
+  const oppRole = myRole === "p1" ? "p2" : "p1";
+  const oppSecret = data[oppRole].secretId;
 
-  document.getElementById("p1-label").textContent = data.p1.name;
-  document.getElementById("p2-label").textContent = data.p2.name;
+  const statusText = document.getElementById("pick-status-text");
+  const confirmBtn = document.getElementById("confirm-secret-btn");
 
-  // Vis din egen hemmelige karakter
+  if (mySecret && !oppSecret) {
+    statusText.textContent = `Du har låst dit valg! Venter på ${data[oppRole].name}...`;
+    confirmBtn.disabled = true;
+  } else if (!mySecret && oppSecret) {
+    statusText.textContent = `${data[oppRole].name} er klar! Vælg din person og lås.`;
+  } else if (!mySecret) {
+    statusText.textContent = selectedSecretId ? "Klar til at låse dit valg!" : "Vælg en person på listen ovenfor...";
+    confirmBtn.disabled = !selectedSecretId;
+  }
+
+  if (lastPickRound === data.round) return;
+  lastPickRound = data.round;
+  selectedSecretId = null;
+  confirmBtn.disabled = true;
+
+  const pickGrid = document.getElementById("pick-grid");
+  pickGrid.innerHTML = "";
+
+  activeCharacters.forEach(char => {
+    const item = document.createElement("div");
+    item.className = "pick-item";
+    item.dataset.id = char.id;
+    item.innerHTML = `<img src="${char.img}" alt="${char.name}"><span>${char.name}</span>`;
+    item.addEventListener("click", () => {
+      if (roomCache[myRole].secretId) return; // Allerede låst
+      document.querySelectorAll(".pick-item").forEach(el => el.classList.remove("selected"));
+      item.classList.add("selected");
+      selectedSecretId = char.id;
+      confirmBtn.disabled = false;
+      statusText.textContent = `Valgt: ${char.name}`;
+    });
+    pickGrid.appendChild(item);
+  });
+}
+
+document.getElementById("random-pick-btn").addEventListener("click", () => {
+  if (roomCache[myRole].secretId) return;
+  const randomChar = activeCharacters[Math.floor(Math.random() * activeCharacters.length)];
+  const el = document.querySelector(`.pick-item[data-id="${randomChar.id}"]`);
+  if (el) el.click();
+});
+
+document.getElementById("confirm-secret-btn").addEventListener("click", async () => {
+  if (!selectedSecretId) return;
+  document.getElementById("confirm-secret-btn").disabled = true;
+  await update(ref(db, "rooms/" + currentRoom + "/" + myRole), {
+    secretId: selectedSecretId
+  });
+});
+
+// =========================================================================
+// SPILLEBRÆT LOGIK (3D-KLAPPER + LIVE MODSTANDER-BRÆT)
+// =========================================================================
+function renderGameBoard(data) {
+  const roundKey = `${data.round}-${data.p1.secretId}-${data.p2.secretId}`;
+  if (renderedRoundKey === roundKey) return;
+  renderedRoundKey = roundKey;
+
+  // Top HUD
+  document.getElementById("hud-p1-name").textContent = data.p1.name;
+  document.getElementById("hud-p1-score").textContent = data.p1.score;
+  document.getElementById("hud-p2-name").textContent = data.p2.name;
+  document.getElementById("hud-p2-score").textContent = data.p2.score;
+  document.getElementById("hud-round-label").textContent = `RUNDE ${data.round}`;
+  document.getElementById("hud-room-code").textContent = currentRoom;
+
+  // Din hemmelige person i højre side
   const mySecretId = data[myRole].secretId;
-  const myChar = CHARACTERS.find(c => c.id === mySecretId);
+  const myChar = activeCharacters.find(c => c.id === mySecretId);
   document.getElementById("my-secret-img").src = myChar.img;
   document.getElementById("my-secret-name").textContent = myChar.name;
 
-  // Byg spillepladen + gæt-dropdown
-  const grid = document.getElementById("board-grid");
-  const select = document.getElementById("guess-select");
-  grid.innerHTML = "";
-  select.innerHTML = "";
+  // Byg modstanderens røde bræt (øverst)
+  const oppGrid = document.getElementById("opponent-board-grid");
+  oppGrid.innerHTML = "";
+  activeCharacters.forEach(() => {
+    const flap = document.createElement("div");
+    flap.className = "opp-flap";
+    oppGrid.appendChild(flap);
+  });
 
-  CHARACTERS.forEach(char => {
-    // Kort på pladen
-    const card = document.createElement("div");
-    card.className = "char-card";
-    card.innerHTML = `<img src="${char.img}" alt="${char.name}"><span>${char.name}</span>`;
-    card.addEventListener("click", () => {
-      card.classList.toggle("eliminated");
+  // Byg dit blå bræt (nederst) + gæt-dropdown
+  const myGrid = document.getElementById("my-board-grid");
+  const guessSelect = document.getElementById("guess-select");
+  myGrid.innerHTML = "";
+  guessSelect.innerHTML = "";
+
+  activeCharacters.forEach(char => {
+    const flap = document.createElement("div");
+    flap.className = "my-flap";
+    flap.innerHTML = `
+      <div class="flap-inner">
+        <img src="${char.img}" alt="${char.name}">
+        <div class="flap-name-badge">${char.name}</div>
+      </div>
+    `;
+    flap.addEventListener("click", () => {
+      flap.classList.toggle("flipped");
+      syncMyRemainingCount();
     });
-    grid.appendChild(card);
+    myGrid.appendChild(flap);
 
-    // Mulighed i gæt-menu
     const opt = document.createElement("option");
     opt.value = char.id;
     opt.textContent = char.name;
-    select.appendChild(opt);
+    guessSelect.appendChild(opt);
   });
 }
 
-// 4. GÆT MODSTANDEREN
+function syncMyRemainingCount() {
+  const total = activeCharacters.length;
+  const flipped = document.querySelectorAll("#my-board-grid .my-flap.flipped").length;
+  const remaining = total - flipped;
+  update(ref(db, "rooms/" + currentRoom + "/" + myRole), {
+    remaining: remaining
+  });
+}
+
+function updateLiveOpponentBoard(data) {
+  const oppRole = myRole === "p1" ? "p2" : "p1";
+  const total = activeCharacters.length;
+  const oppRemaining = data[oppRole].remaining ?? total;
+  const oppFlippedCount = Math.max(0, total - oppRemaining);
+
+  document.getElementById("opponent-remaining-badge").textContent =
+    `${data[oppRole].name}s bræt: ${oppRemaining} tilbage`;
+
+  const oppFlaps = document.querySelectorAll("#opponent-board-grid .opp-flap");
+  oppFlaps.forEach((el, idx) => {
+    if (idx < oppFlippedCount) {
+      el.classList.add("down");
+    } else {
+      el.classList.remove("down");
+    }
+  });
+}
+
+// Rejs alle brikker knap
+document.getElementById("reset-flaps-btn").addEventListener("click", () => {
+  document.querySelectorAll("#my-board-grid .my-flap").forEach(el => el.classList.remove("flipped"));
+  syncMyRemainingCount();
+});
+
+// =========================================================================
+// GÆT MODSTANDEREN & RUNDESYSTEM
+// =========================================================================
 const guessModal = document.getElementById("guess-modal");
 document.getElementById("open-guess-btn").addEventListener("click", () => {
   guessModal.classList.remove("hidden");
@@ -207,30 +380,77 @@ document.getElementById("cancel-guess-btn").addEventListener("click", () => {
 document.getElementById("confirm-guess-btn").addEventListener("click", async () => {
   guessModal.classList.add("hidden");
   const guessedId = Number(document.getElementById("guess-select").value);
-  const opponentRole = myRole === "p1" ? "p2" : "p1";
-  const actualOpponentSecretId = roomDataCache[opponentRole].secretId;
+  const oppRole = myRole === "p1" ? "p2" : "p1";
+  const actualOppSecretId = roomCache[oppRole].secretId;
 
-  const isCorrect = guessedId === actualOpponentSecretId;
-  const winnerRole = isCorrect ? myRole : opponentRole;
-  const guessedChar = CHARACTERS.find(c => c.id === guessedId);
-  const actualChar = CHARACTERS.find(c => c.id === actualOpponentSecretId);
+  const isCorrect = guessedId === actualOppSecretId;
+  const winnerRole = isCorrect ? myRole : oppRole;
+  const guessedChar = activeCharacters.find(c => c.id === guessedId);
+  const actualChar = activeCharacters.find(c => c.id === actualOppSecretId);
 
+  const newScore = (roomCache[winnerRole].score || 0) + 1;
   const reason = isCorrect
-    ? `${roomDataCache[myRole].name} gættede rigtigt på ${actualChar.name}!`
-    : `${roomDataCache[myRole].name} gættede forkert på ${guessedChar.name} (det var ${actualChar.name}).`;
+    ? `${roomCache[myRole].name} gættede rigtigt på ${actualChar.name}!`
+    : `${roomCache[myRole].name} gættede forkert på ${guessedChar.name} (det var ${actualChar.name}).`;
 
   await update(ref(db, "rooms/" + currentRoom), {
-    status: "finished",
-    winner: winnerRole,
-    reason: reason
+    status: "round_over",
+    roundWinner: winnerRole,
+    reason: reason,
+    [`${winnerRole}/score`]: newScore
   });
 });
 
-function showResult(data) {
-  const resultModal = document.getElementById("result-modal");
-  const iWon = data.winner === myRole;
+function showRoundResult(data) {
+  const modal = document.getElementById("result-modal");
+  const iWonRound = data.roundWinner === myRole;
+  const maxRounds = data.settings?.maxRounds || 3;
+  const winsNeeded = maxRounds === 99 ? 999 : Math.ceil(maxRounds / 2);
 
-  document.getElementById("result-title").textContent = iWon ? "DU VANDT! 🎉" : "DU TABTE! 💀";
+  const p1Wins = data.p1.score || 0;
+  const p2Wins = data.p2.score || 0;
+  const matchOver = p1Wins >= winsNeeded || p2Wins >= winsNeeded;
+
+  document.getElementById("result-scoreboard").textContent =
+    `${data.p1.name}: ${p1Wins}  —  ${data.p2.name}: ${p2Wins}`;
   document.getElementById("result-details").textContent = data.reason;
-  resultModal.classList.remove("hidden");
+
+  const nextControls = document.getElementById("next-round-controls");
+  const backBtn = document.getElementById("back-to-lobby-btn");
+
+  if (matchOver) {
+    const iWonMatch = (myRole === "p1" && p1Wins >= winsNeeded) || (myRole === "p2" && p2Wins >= winsNeeded);
+    document.getElementById("result-subtitle").textContent = "KAMPEN ER AFGJORT";
+    document.getElementById("result-title").textContent = iWonMatch ? "DU VANDT KAMPEN! 🏆" : "DU TABTE KAMPEN! 💀";
+    nextControls.classList.add("hidden");
+    backBtn.classList.remove("hidden");
+  } else {
+    document.getElementById("result-subtitle").textContent = `RUNDE ${data.round} SLUT`;
+    document.getElementById("result-title").textContent = iWonRound ? "DU VANDT RUNDEN! 🎉" : "DU TABTE RUNDEN!";
+    nextControls.classList.remove("hidden");
+    backBtn.classList.add("hidden");
+
+    if (myRole === "p1") {
+      document.getElementById("next-round-btn").classList.remove("hidden");
+      document.getElementById("waiting-host-next-msg").classList.add("hidden");
+    } else {
+      document.getElementById("next-round-btn").classList.add("hidden");
+      document.getElementById("waiting-host-next-msg").classList.remove("hidden");
+    }
+  }
+
+  modal.classList.remove("hidden");
 }
+
+// Lobby-leader starter næste runde
+document.getElementById("next-round-btn").addEventListener("click", async () => {
+  const nextRound = (roomCache.round || 1) + 1;
+  await update(ref(db, "rooms/" + currentRoom), {
+    status: "picking",
+    round: nextRound,
+    roundWinner: null,
+    reason: "",
+    "p1/secretId": null,
+    "p2/secretId": null
+  });
+});
