@@ -1,1 +1,141 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Play · NFCMedia</title>
+  <link rel="icon" href="../assets/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="play.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">NFCMEDIA.DK</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Menu">☰</button>
+      <nav class="nav">
+        <a href="../index.html">HOME</a>
+        <a href="../videoer.html">VIDEOER</a>
+        <a href="../billeder.html">BILLEDER</a>
+        <a href="index.html" class="active">PLAY</a>
+      </nav>
+    </div>
+  </header>
 
+  <main class="container play-wrapper">
+    <h1 class="page-title">NFCMEDIA PLAY</h1>
+
+    <!-- SKÆRM 1: LOBBY START -->
+    <section id="lobby-screen" class="play-card">
+      <p class="lead" style="text-align:center;">1V1 MINIGAMES · HVEM ER HVEM?</p>
+      
+      <div class="input-group">
+        <label for="player-name">DIT NAVN</label>
+        <input type="text" id="player-name" placeholder="F.eks. Tristan" maxlength="16" />
+      </div>
+
+      <div class="lobby-actions">
+        <div class="action-box">
+          <h3>START NYT SPIL</h3>
+          <p>Opret en lobby og del koden med din ven.</p>
+          <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
+        </div>
+
+        <div class="action-divider">ELLER</div>
+
+        <div class="action-box">
+          <h3>JOIN LOBBY</h3>
+          <p>Indtast den 4-bogstavs kode fra din ven.</p>
+          <div class="join-row">
+            <input type="text" id="room-code-input" placeholder="KODE" maxlength="4" />
+            <button id="join-btn" class="btn-secondary">JOIN</button>
+          </div>
+        </div>
+      </div>
+      <p id="lobby-error" class="error-msg"></p>
+    </section>
+
+    <!-- SKÆRM 2: VENTER PÅ MODSTANDER -->
+    <section id="waiting-screen" class="play-card hidden" style="text-align:center;">
+      <p class="lead">VENTER PÅ MODSTANDER...</p>
+      <h2>DEL DENNE KODE MED DIN VEN:</h2>
+      <div class="code-display" id="display-room-code">----</div>
+      <button id="copy-link-btn" class="btn-secondary">KOPIER INVITATIONSLINK</button>
+      <p id="copy-feedback" class="copy-feedback"></p>
+    </section>
+
+    <!-- SKÆRM 3: SELVE SPILLET -->
+    <section id="game-screen" class="hidden">
+      <div class="game-top-bar play-card">
+        <div class="secret-box">
+          <span class="badge-label">DIN HEMMELIGE PERSON</span>
+          <div class="secret-card-preview">
+            <img id="my-secret-img" src="" alt="Din person">
+            <div>
+              <strong id="my-secret-name">---</strong>
+              <small>Modstanderen skal gætte dig!</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-info">
+          <div class="players-vs">
+            <span id="p1-label">Spiller 1</span> <strong>VS</strong> <span id="p2-label">Spiller 2</span>
+          </div>
+          <p class="helper-text">Klik på brikkerne for at vende dem ned, når I stiller spørgsmål.</p>
+          <button id="open-guess-btn" class="btn-primary">GÆT MODSTANDERENS PERSON</button>
+        </div>
+      </div>
+
+      <!-- SPILLEPLADE MED KARAKTERER -->
+      <div id="board-grid" class="board-grid"></div>
+    </section>
+
+    <!-- GÆT MODAL -->
+    <div id="guess-modal" class="modal hidden">
+      <div class="modal-content play-card">
+        <h3>HVEM ER MODSTANDEREN?</h3>
+        <p>Pas på! Gætter du forkert, vinder din modstander spillet.</p>
+        <select id="guess-select"></select>
+        <div class="modal-btns">
+          <button id="cancel-guess-btn" class="btn-secondary">ANNULLER</button>
+          <button id="confirm-guess-btn" class="btn-primary">LÅS GÆT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTAT MODAL -->
+    <div id="result-modal" class="modal hidden">
+      <div class="modal-content play-card" style="text-align:center;">
+        <p class="lead" id="result-subtitle">SPILLET ER SLUT</p>
+        <h2 id="result-title" style="font-size:32px; margin:10px 0;">DU VANDT!</h2>
+        <p id="result-details"></p>
+        <button onclick="location.href='index.html'" class="btn-primary" style="margin-top:20px;">SPIL IGEN</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© <span id="year"></span> NFCMedia</div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    (function(){
+      const btn = document.querySelector('.nav-toggle');
+      const nav = document.querySelector('.nav');
+      if(!btn || !nav) return;
+      btn.addEventListener('click', () => {
+        const open = nav.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+      });
+    })();
+  </script>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
