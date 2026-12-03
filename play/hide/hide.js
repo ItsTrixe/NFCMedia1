@@ -22,25 +22,27 @@ const MAP_SIZE = 64;
 const HALF_MAP = MAP_SIZE / 2;
 const NPC_COUNT = 35;
 const WALK_SPEED = 5.6;
-const HACK_DURATION = 4.0;
+const ALARM_DELAY_MS = 5000; // 5 sekunders forsinkelse før Hunter ser at tårnet er hacket!
+
 const CHIP_COLORS = ["#2563eb", "#16a34a", "#eab308", "#dc2626", "#9333ea", "#0891b2"];
 
+const OUTFIT_COLORS = [
+  0x2563eb, // Kongeblå
+  0xdc2626, // Rød
+  0x16a34a, // Grøn
+  0x9333ea, // Lilla
+  0xea580c, // Orange
+  0x0891b2, // Turkis
+  0xbe185d, // Bordeaux
+  0x4f46e5  // Indigo
+];
+
+const PANTS_COLORS = [0x1e293b, 0x334155, 0x3f2e21, 0x1e3a5f];
+
 const MAPS = {
-  PLAZA: {
-    name: "BYTORVET",
-    sky: 0x87b5e3,
-    fog: 0x87b5e3
-  },
-  BAZAR: {
-    name: "SANDSTORM BAZAR",
-    sky: 0xe6b87d,
-    fog: 0xe6b87d
-  },
-  PARK: {
-    name: "SKOVPARKEN",
-    sky: 0x7cb892,
-    fog: 0x7cb892
-  }
+  PLAZA: { name: "BYTORVET", sky: 0x87b5e3, fog: 0x87b5e3 },
+  BAZAR: { name: "SANDSTORM BAZAR", sky: 0xe6b87d, fog: 0xe6b87d },
+  PARK: { name: "SKOVPARKEN", sky: 0x7cb892, fog: 0x7cb892 }
 };
 
 // === SPIL-TILSTAND ===
@@ -64,13 +66,16 @@ let hunterAmmo = 3;
 let hunterStunUntil = 0;
 let timeLeft = 150;
 let activeMapKey = "PLAZA";
+let knownRevealedCount = 0;
 
 // === THREE.JS VARIABLER ===
 let scene, camera, renderer, raycaster, mouse;
 let mapGroup = new THREE.Group();
 let smokeGroup = new THREE.Group();
 let playerMeshes = {};
+let playerTargets = {};
 let npcMeshes = {};
+let npcTargets = {};
 let terminalGroups = [];
 let obstacles = [];
 let selfRingMesh = null;
@@ -78,8 +83,19 @@ let crosshairGroup = null;
 let activeSmokes = [];
 
 const keys = {};
-let myPos = { x: 0, z: 0, rotY: 0, hacking: false };
-let currentHackProgress = 0;
+let myPos = { x: 0, z: 0, rotY: 0 };
+let nearTerminalIndex = -1;
+
+// === MINI-TASK VARIABLER (AMONG US STYLE) ===
+let activeTaskTowerIdx = -1;
+let activeTaskType = "";
+let wireSelectedLeft = null;
+let wireConnectedCount = 0;
+let keypadTarget = "";
+let keypadEntered = "";
+let timingHits = 0;
+let timingCursorPos = 0;
+let timingDir = 1;
 
 // === LYDEFFEKTER ===
 let audioCtx = null;
@@ -105,6 +121,7 @@ const waitingScreen = document.getElementById("waiting-screen");
 const gameContainer = document.getElementById("game-container");
 const pauseOverlay = document.getElementById("pause-overlay");
 const gameoverModal = document.getElementById("gameover-modal");
+const taskModal = document.getElementById("hack-task-modal");
 const errorMsg = document.getElementById("lobby-error");
 
 function generateCode() {
@@ -126,10 +143,7 @@ document.getElementById("create-btn").addEventListener("click", async () => {
     host: myId,
     state: "LOBBY",
     round: 0,
-    settings: {
-      mapChoice: selectedMap,
-      roundTime: roundTime
-    },
+    settings: { mapChoice: selectedMap, roundTime: roundTime },
     timeLeft: roundTime
   });
 
@@ -156,8 +170,7 @@ document.getElementById("join-btn").addEventListener("click", async () => {
     errorMsg.textContent = "Spillet er allerede i gang i denne lobby.";
     return;
   }
-  const count = Object.keys(data.players || {}).length;
-  if (count >= 6) {
+  if (Object.keys(data.players || {}).length >= 6) {
     errorMsg.textContent = "Lobbyen er fuld (maks 6 spillere).";
     return;
   }
@@ -176,7 +189,8 @@ async function joinRoom(code) {
     x: 0,
     z: 0,
     rotY: 0,
-    hacking: false
+    outfit: 0,
+    pants: 0
   });
   onDisconnect(playerRef).remove();
 
@@ -233,10 +247,11 @@ async function startRoundAsHost(overrideMapChoice) {
     updates[`players/${id}/alive`] = true;
     updates[`players/${id}/x`] = pos.x;
     updates[`players/${id}/z`] = pos.z;
-    updates[`players/${id}/hacking`] = false;
+    updates[`players/${id}/outfit`] = Math.floor(Math.random() * OUTFIT_COLORS.length);
+    updates[`players/${id}/pants`] = Math.floor(Math.random() * PANTS_COLORS.length);
   });
 
-  // Opret 35 NPC'er
+  // 35 NPC'er med tilfældige tøjfarver
   const npcs = {};
   for (let i = 0; i < NPC_COUNT; i++) {
     const pos = getRandomFreePosition();
@@ -248,15 +263,16 @@ async function startRoundAsHost(overrideMapChoice) {
       targetX: dest.x,
       targetZ: dest.z,
       waitTimer: Math.random() * 2.0,
-      alive: true
+      alive: true,
+      outfit: Math.floor(Math.random() * OUTFIT_COLORS.length),
+      pants: Math.floor(Math.random() * PANTS_COLORS.length)
     };
   }
 
-  // 3 Terminaler på åbne pladser
   const terminals = [
-    { x: -19, z: -18, hacked: false },
-    { x: 19, z: -17, hacked: false },
-    { x: 0, z: 21, hacked: false }
+    { x: -19, z: -18, hackedAt: 0 },
+    { x: 19, z: -17, hackedAt: 0 },
+    { x: 0, z: 21, hackedAt: 0 }
   ];
 
   updates["activeMap"] = resolvedMap;
@@ -287,7 +303,6 @@ function listenToRoom(code) {
     timeLeft = data.timeLeft ?? 150;
     activeMapKey = data.activeMap || "PLAZA";
 
-    // Bevar hostens lokale AI-mål (targetX/targetZ/waitTimer), men opdater alive-status
     const incomingNpcs = data.npcs || {};
     if (isHost && gameState === "PLAYING" && Object.keys(npcsData).length > 0) {
       for (const [id, inc] of Object.entries(incomingNpcs)) {
@@ -301,7 +316,6 @@ function listenToRoom(code) {
       npcsData = incomingNpcs;
     }
 
-    // Røgbombe-event fra en Hider
     if (data.smokeEvent && data.smokeEvent.id !== lastSmokeId) {
       lastSmokeId = data.smokeEvent.id;
       spawnSmokeCloud(data.smokeEvent.x, data.smokeEvent.z);
@@ -341,8 +355,6 @@ function listenToRoom(code) {
 
     if (gameState === "PLAYING") {
       syncEntitiesFromFirebase();
-      updateHUD();
-      if (isHost) checkWinConditions();
     }
   });
 }
@@ -352,6 +364,9 @@ function enterPlayingState() {
   isPaused = false;
   smokeUsed = false;
   isZoomed = false;
+  knownRevealedCount = 0;
+  closeHackTask();
+
   camera.position.set(0, 48, 33);
   camera.lookAt(0, 0, 2);
 
@@ -364,14 +379,15 @@ function enterPlayingState() {
 
   buildMapGeometry(activeMapKey);
 
-  // Ryd gamle figurer & terminaler
   Object.values(playerMeshes).forEach((m) => scene.remove(m));
   Object.values(npcMeshes).forEach((m) => scene.remove(m));
   terminalGroups.forEach((g) => scene.remove(g));
   while (smokeGroup.children.length > 0) smokeGroup.remove(smokeGroup.children[0]);
   activeSmokes = [];
   playerMeshes = {};
+  playerTargets = {};
   npcMeshes = {};
+  npcTargets = {};
   terminalGroups = [];
 
   if (selfRingMesh) scene.remove(selfRingMesh);
@@ -380,13 +396,11 @@ function enterPlayingState() {
   const me = playersData[myId];
   myRole = me.role;
   isAlive = me.alive;
-  myPos = { x: me.x, z: me.z, rotY: 0, hacking: false };
-  currentHackProgress = 0;
+  myPos = { x: me.x, z: me.z, rotY: 0 };
 
   document.getElementById("hud-map-name").textContent = MAPS[activeMapKey].name;
   document.getElementById("hud-code").textContent = roomCode;
 
-  // Vis tydelig rolle-mission ved start
   const introCard = document.getElementById("role-intro-card");
   const introTitle = document.getElementById("intro-role-title");
   const introDesc = document.getElementById("intro-role-desc");
@@ -404,9 +418,8 @@ function enterPlayingState() {
 
     introTitle.textContent = "🎯 DU ER HUNTER!";
     introTitle.style.color = "#f87171";
-    introDesc.textContent = "Kig på mængden af borgere. Spot dem der opfører sig menneskeligt eller hacker terminaler — og skyd dem med venstreklik! Du har kun 3 patroner.";
+    introDesc.textContent = "Spot de skjulte spillere blandt de 35 borgere! Husk: når et datatårn bliver hacket, går der 5 sekunder før alarmen lyder.";
 
-    // 3D Sigtekorn med laserstråle ned fra himlen
     crosshairGroup = new THREE.Group();
     const ringGeo = new THREE.RingGeometry(0.7, 0.95, 32);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide });
@@ -434,7 +447,7 @@ function enterPlayingState() {
 
     introTitle.textContent = "🎭 DU ER HIDER!";
     introTitle.style.color = "#4ade80";
-    introDesc.textContent = "Du ligner de 35 borgere på en prik (kun du ser den grønne ring under dig). Gå naturligt med WASD hen til de 3 lysende dataterminaler og hack dem alle for at vinde!";
+    introDesc.textContent = "Du har tilfældigt tøj ligesom borgerne. Gå hen til de 3 datatårne og tryk E for at løse en hack-opgave. Efter hack har du 5 sek. til at gå væk før alarmen!";
 
     const ringGeo = new THREE.RingGeometry(0.68, 0.95, 32);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide });
@@ -444,12 +457,11 @@ function enterPlayingState() {
     scene.add(selfRingMesh);
   }
 
-  // Opret detaljerede 3D Dataterminaler med lysende hologram-ring
+  // Opret 3 Datatårne
   terminalsData.forEach((t) => {
     const termGroup = new THREE.Group();
     termGroup.position.set(t.x, 0, t.z);
 
-    // Sokkel
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 0.4, 1.5),
       new THREE.MeshStandardMaterial({ color: 0x1e293b })
@@ -458,10 +470,9 @@ function enterPlayingState() {
     base.castShadow = true;
     termGroup.add(base);
 
-    // Server-søjle
     const coreMat = new THREE.MeshStandardMaterial({
-      color: t.hacked ? 0x3b82f6 : 0x22c55e,
-      emissive: t.hacked ? 0x1d4ed8 : 0x15803d,
+      color: 0x22c55e,
+      emissive: 0x15803d,
       emissiveIntensity: 0.7
     });
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.2, 12), coreMat);
@@ -469,18 +480,16 @@ function enterPlayingState() {
     core.castShadow = true;
     termGroup.add(core);
 
-    // Antenne + svævende diamant-ikon over terminalen
     const beacon = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.55, 0),
-      new THREE.MeshBasicMaterial({ color: t.hacked ? 0x60a5fa : 0x4ade80 })
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
     );
     beacon.position.y = 3.4;
     termGroup.add(beacon);
 
-    // Zone-ring på jorden så Hiders tydeligt kan se hvor de skal stå
     const zoneRing = new THREE.Mesh(
       new THREE.RingGeometry(2.1, 2.35, 32),
-      new THREE.MeshBasicMaterial({ color: t.hacked ? 0x3b82f6 : 0x22c55e, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide })
     );
     zoneRing.rotation.x = -Math.PI / 2;
     zoneRing.position.y = 0.06;
@@ -491,7 +500,6 @@ function enterPlayingState() {
     terminalGroups.push(termGroup);
   });
 
-  // Opret meshes for alle NPC'er med det samme!
   syncEntitiesFromFirebase();
   playTone(540, "sine", 0.25);
 }
@@ -499,6 +507,7 @@ function enterPlayingState() {
 function enterGameOverState(winner) {
   gameState = "GAMEOVER";
   isZoomed = false;
+  closeHackTask();
   gameoverModal.classList.remove("hidden");
 
   const title = document.getElementById("gameover-title");
@@ -506,7 +515,7 @@ function enterGameOverState(winner) {
 
   if (winner && winner.team === "hiders") {
     title.textContent = "🎭 HIDERNE VANDT!";
-    reason.textContent = winner.reason || "Alle 3 terminaler blev hacket!";
+    reason.textContent = winner.reason || "Alle 3 datatårne blev hacket!";
     playTone(660, "triangle", 0.35);
   } else {
     title.textContent = "🎯 HUNTEREN VANDT!";
@@ -533,7 +542,189 @@ function enterGameOverState(winner) {
   }
 }
 
-// === 3D SCENE & DETALJEREDE BY- OG PARK-MILJØER ===
+// === AMONG US STYLE MINI-TASKS ===
+function openHackTask(towerIdx) {
+  if (activeTaskTowerIdx !== -1) return;
+  activeTaskTowerIdx = towerIdx;
+  taskModal.classList.remove("hidden");
+
+  document.getElementById("task-wires").classList.add("hidden");
+  document.getElementById("task-keypad").classList.add("hidden");
+  document.getElementById("task-timing").classList.add("hidden");
+
+  const types = ["WIRES", "KEYPAD", "TIMING"];
+  activeTaskType = types[Math.floor(Math.random() * types.length)];
+
+  if (activeTaskType === "WIRES") {
+    document.getElementById("task-title").textContent = "🔌 FORBIND LEDNINGERNE";
+    document.getElementById("task-subtitle").textContent = "Klik på en farve til venstre og dens match til højre";
+    document.getElementById("task-wires").classList.remove("hidden");
+    setupWiresTask();
+  } else if (activeTaskType === "KEYPAD") {
+    document.getElementById("task-title").textContent = "🔢 TAST SIKKERHEDSKODEN";
+    document.getElementById("task-subtitle").textContent = "Indtast de 4 cifre i rigtig rækkefølge";
+    document.getElementById("task-keypad").classList.remove("hidden");
+    setupKeypadTask();
+  } else {
+    document.getElementById("task-title").textContent = "🎚️ KALIBRER SIGNALET";
+    document.getElementById("task-subtitle").textContent = "Tryk LÅS SIGNAL (eller SPACE) når stregen er i det grønne felt";
+    document.getElementById("task-timing").classList.remove("hidden");
+    setupTimingTask();
+  }
+}
+
+function closeHackTask() {
+  activeTaskTowerIdx = -1;
+  activeTaskType = "";
+  taskModal.classList.add("hidden");
+}
+
+document.getElementById("close-task-btn").addEventListener("click", closeHackTask);
+
+async function completeHackTask() {
+  const towerIdx = activeTaskTowerIdx;
+  closeHackTask();
+  if (towerIdx === -1) return;
+
+  playTone(780, "triangle", 0.35);
+  await update(ref(db, `hide_rooms/${roomCode}/terminals/${towerIdx}`), {
+    hackedAt: Date.now()
+  });
+  showBanner("✅ TÅRN HACKET! Gå væk — Hunterens alarm går om 5 sek.!");
+}
+
+// TASK 1: WIRES
+function setupWiresTask() {
+  wireSelectedLeft = null;
+  wireConnectedCount = 0;
+  document.getElementById("wire-status-txt").textContent = "Vælg et stik til venstre...";
+
+  const colors = [
+    { id: "RØD", hex: "#dc2626" },
+    { id: "BLÅ", hex: "#2563eb" },
+    { id: "GUL", hex: "#eab308" },
+    { id: "GRØN", hex: "#16a34a" }
+  ];
+
+  const leftShuffled = [...colors].sort(() => Math.random() - 0.5);
+  const rightShuffled = [...colors].sort(() => Math.random() - 0.5);
+
+  const leftCol = document.getElementById("wires-left");
+  const rightCol = document.getElementById("wires-right");
+  leftCol.innerHTML = "";
+  rightCol.innerHTML = "";
+
+  leftShuffled.forEach((c) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "wire-node";
+    btn.style.background = c.hex;
+    btn.textContent = c.id;
+    btn.dataset.color = c.id;
+    btn.addEventListener("click", () => {
+      if (btn.classList.contains("connected")) return;
+      leftCol.querySelectorAll(".wire-node").forEach((n) => n.classList.remove("selected"));
+      btn.classList.add("selected");
+      wireSelectedLeft = btn;
+      document.getElementById("wire-status-txt").textContent = `Forbind ${c.id} til højre...`;
+      playTone(440, "sine", 0.08);
+    });
+    leftCol.appendChild(btn);
+  });
+
+  rightShuffled.forEach((c) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "wire-node";
+    btn.style.background = c.hex;
+    btn.textContent = c.id;
+    btn.dataset.color = c.id;
+    btn.addEventListener("click", () => {
+      if (!wireSelectedLeft || btn.classList.contains("connected")) return;
+      if (wireSelectedLeft.dataset.color === c.id) {
+        wireSelectedLeft.classList.remove("selected");
+        wireSelectedLeft.classList.add("connected");
+        btn.classList.add("connected");
+        wireSelectedLeft = null;
+        wireConnectedCount++;
+        playTone(620, "sine", 0.12);
+        document.getElementById("wire-status-txt").textContent = `${wireConnectedCount} / 4 forbundet`;
+        if (wireConnectedCount >= 4) completeHackTask();
+      } else {
+        playTone(180, "sawtooth", 0.2);
+        document.getElementById("wire-status-txt").textContent = "Forkert ledning! Prøv igen";
+      }
+    });
+    rightCol.appendChild(btn);
+  });
+}
+
+// TASK 2: KEYPAD
+function setupKeypadTask() {
+  keypadTarget = String(Math.floor(1000 + Math.random() * 9000));
+  keypadEntered = "";
+  document.getElementById("keypad-target-code").textContent = keypadTarget;
+  document.getElementById("keypad-entered-display").textContent = "_ _ _ _";
+
+  const grid = document.getElementById("keypad-buttons");
+  grid.innerHTML = "";
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, "C", 0, "OK"].forEach((key) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "key-btn";
+    btn.textContent = key;
+    btn.addEventListener("click", () => {
+      if (key === "C") {
+        keypadEntered = "";
+      } else if (typeof key === "number" && keypadEntered.length < 4) {
+        keypadEntered += String(key);
+        playTone(520, "sine", 0.08);
+      }
+
+      const padded = keypadEntered.padEnd(4, "_").split("").join(" ");
+      document.getElementById("keypad-entered-display").textContent = padded;
+
+      if (keypadEntered.length === 4) {
+        if (keypadEntered === keypadTarget) {
+          completeHackTask();
+        } else {
+          playTone(180, "sawtooth", 0.22);
+          keypadEntered = "";
+          document.getElementById("keypad-entered-display").textContent = "FEJL";
+        }
+      }
+    });
+    grid.appendChild(btn);
+  });
+}
+
+// TASK 3: TIMING LOCK
+function setupTimingTask() {
+  timingHits = 0;
+  timingCursorPos = 10;
+  timingDir = 1;
+  document.getElementById("timing-hits").textContent = "0";
+}
+
+function triggerTimingLockAttempt() {
+  if (activeTaskType !== "TIMING") return;
+  if (timingCursorPos >= 36 && timingCursorPos <= 64) {
+    timingHits++;
+    document.getElementById("timing-hits").textContent = String(timingHits);
+    playTone(680, "sine", 0.14);
+    if (timingHits >= 2) {
+      completeHackTask();
+    }
+  } else {
+    playTone(180, "sawtooth", 0.22);
+    timingHits = 0;
+    document.getElementById("timing-hits").textContent = "0";
+  }
+}
+
+document.getElementById("timing-stop-btn").addEventListener("click", triggerTimingLockAttempt);
+
+// === 3D SCENE & DETALJEREDE MILJØER ===
 function initThree() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87b5e3);
@@ -551,7 +742,6 @@ function initThree() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  // Varmt dagslys + himmellys
   const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4252, 0.75);
   scene.add(hemiLight);
 
@@ -582,7 +772,6 @@ function initThree() {
   });
 }
 
-// Generér brostens- eller græs-tekstur via Canvas
 function createGroundTexture(type) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -634,7 +823,6 @@ function buildMapGeometry(mapKey) {
   }
   obstacles = [];
 
-  // Gulv med tekstur
   const floorGeo = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE);
   const floorMat = new THREE.MeshStandardMaterial({
     map: createGroundTexture(mapKey),
@@ -645,7 +833,6 @@ function buildMapGeometry(mapKey) {
   floor.receiveShadow = true;
   mapGroup.add(floor);
 
-  // Ydermure
   const wallColor = mapKey === "BAZAR" ? 0xb8864b : (mapKey === "PARK" ? 0x5c4028 : 0x475569);
   addBoxObstacle(0, -HALF_MAP, MAP_SIZE + 2, 2, 3.2, wallColor);
   addBoxObstacle(0, HALF_MAP, MAP_SIZE + 2, 2, 3.2, wallColor);
@@ -653,37 +840,28 @@ function buildMapGeometry(mapKey) {
   addBoxObstacle(HALF_MAP, 0, 2, MAP_SIZE + 2, 3.2, wallColor);
 
   if (mapKey === "PLAZA") {
-    // 1. Stort springvand midt på Bytorvet
     buildFountain(0, 0);
-
-    // 2. Farverige byhuse med tag og oplyste vinduer
     buildTownHouse(-14, -8, 7, 5, 5.2, 0xd97757, 0x7c2d12);
     buildTownHouse(14, -8, 7, 5, 5.6, 0xeab308, 0x713f12);
     buildTownHouse(-14, 11, 6.5, 5.5, 5.0, 0x60a5fa, 0x1e3a8a);
     buildTownHouse(14, 11, 6.5, 5.5, 5.4, 0xf472b6, 0x831843);
-    buildTownHouse(0, -21, 10, 4.5, 6.2, 0xcbd5e1, 0x334155); // Rådhus i baggrunden
+    buildTownHouse(0, -21, 10, 4.5, 6.2, 0xcbd5e1, 0x334155);
 
-    // 3. Løvtræer, bænke og gadelamper rundt på torvet
     [[-7, -7], [7, -7], [-7, 8], [7, 8], [-22, 0], [22, 0]].forEach(([tx, tz]) => buildLeafTree(tx, tz));
     [[-4.8, 0], [4.8, 0], [0, 4.8], [0, -4.8]].forEach(([bx, bz]) => buildBench(bx, bz, bx === 0 ? 0 : Math.PI / 2));
     [[-9, -15], [9, -15], [-9, 16], [9, 16]].forEach(([lx, lz]) => buildStreetLamp(lx, lz));
 
   } else if (mapKey === "BAZAR") {
-    // Oase-springvand i midten
     buildFountain(0, 0, 0xd97706);
-
-    // Markedsboder med stribede telttage
     buildMarketStall(-13, -8, 0xdc2626);
     buildMarketStall(13, -8, 0x2563eb);
     buildMarketStall(-13, 10, 0x16a34a);
     buildMarketStall(13, 10, 0x9333ea);
     buildTownHouse(0, -21, 11, 4.5, 5.5, 0xd6a667, 0x92400e);
 
-    // Palmer rundt på pladsen
     [[-7, -6], [7, -6], [-7, 7], [7, 7], [-22, 2], [22, -2]].forEach(([px, pz]) => buildPalmTree(px, pz));
 
   } else {
-    // SKOVPARKEN
     buildFountain(0, 0, 0x57534e);
     buildTownHouse(-15, -10, 6.5, 5, 4.5, 0x78350f, 0x451a03);
     buildTownHouse(15, 11, 6.5, 5, 4.5, 0x78350f, 0x451a03);
@@ -712,7 +890,6 @@ function buildFountain(x, z, stoneColor = 0x94a3b8) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
 
-  // Yderkant
   const basin = new THREE.Mesh(
     new THREE.CylinderGeometry(3.4, 3.6, 0.9, 16),
     new THREE.MeshStandardMaterial({ color: stoneColor, roughness: 0.7 })
@@ -722,7 +899,6 @@ function buildFountain(x, z, stoneColor = 0x94a3b8) {
   basin.receiveShadow = true;
   group.add(basin);
 
-  // Blåt vand
   const water = new THREE.Mesh(
     new THREE.CylinderGeometry(3.0, 3.0, 0.95, 16),
     new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.1 })
@@ -730,7 +906,6 @@ function buildFountain(x, z, stoneColor = 0x94a3b8) {
   water.position.y = 0.48;
   group.add(water);
 
-  // Midtersøjle + vandsprøjt
   const pillar = new THREE.Mesh(
     new THREE.CylinderGeometry(0.5, 0.7, 2.2, 12),
     new THREE.MeshStandardMaterial({ color: stoneColor })
@@ -754,7 +929,6 @@ function buildTownHouse(x, z, w, d, h, wallColor, roofColor) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
 
-  // Husets krop
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(w, h, d),
     new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.85 })
@@ -764,7 +938,6 @@ function buildTownHouse(x, z, w, d, h, wallColor, roofColor) {
   body.receiveShadow = true;
   group.add(body);
 
-  // Skråt tag
   const roof = new THREE.Mesh(
     new THREE.ConeGeometry(Math.max(w, d) * 0.76, 2.2, 4),
     new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.9 })
@@ -774,7 +947,6 @@ function buildTownHouse(x, z, w, d, h, wallColor, roofColor) {
   roof.castShadow = true;
   group.add(roof);
 
-  // Oplyste vinduer på forsiden og bagsiden
   const winMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
   [-w * 0.26, w * 0.26].forEach((wx) => {
     [h * 0.35, h * 0.7].forEach((wy) => {
@@ -788,7 +960,6 @@ function buildTownHouse(x, z, w, d, h, wallColor, roofColor) {
     });
   });
 
-  // Dør
   const door = new THREE.Mesh(
     new THREE.BoxGeometry(1.1, 1.8, 0.14),
     new THREE.MeshStandardMaterial({ color: 0x3f2305 })
@@ -804,7 +975,6 @@ function buildMarketStall(x, z, stripeColor) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
 
-  // Disk / bord
   const counter = new THREE.Mesh(
     new THREE.BoxGeometry(5.2, 1.1, 2.4),
     new THREE.MeshStandardMaterial({ color: 0x78350f })
@@ -813,7 +983,6 @@ function buildMarketStall(x, z, stripeColor) {
   counter.castShadow = true;
   group.add(counter);
 
-  // 4 hjørnestolper
   [[-2.4, -1.0], [2.4, -1.0], [-2.4, 1.0], [2.4, 1.0]].forEach(([px, pz]) => {
     const post = new THREE.Mesh(
       new THREE.CylinderGeometry(0.1, 0.1, 3.0, 8),
@@ -823,7 +992,6 @@ function buildMarketStall(x, z, stripeColor) {
     group.add(post);
   });
 
-  // Stribet solsejl
   for (let i = -2; i <= 2; i++) {
     const stripe = new THREE.Mesh(
       new THREE.BoxGeometry(1.1, 0.18, 2.8),
@@ -962,13 +1130,15 @@ function buildStreetLamp(x, z) {
   obstacles.push({ x, z, w: 0.8, d: 0.8 });
 }
 
-// === DETALJERET 3D-FIGUR MED BEN & ARME TIL GANG-ANIMATION ===
-function createCharacterMesh() {
+// === DETALJERET 3D-FIGUR MED RANDOM TØJFARVER ===
+function createCharacterMesh(outfitIdx = 0, pantsIdx = 0) {
   const group = new THREE.Group();
 
-  // Venstre & højre ben
+  const jacketHex = OUTFIT_COLORS[outfitIdx % OUTFIT_COLORS.length];
+  const pantsHex = PANTS_COLORS[pantsIdx % PANTS_COLORS.length];
+
   const legGeo = new THREE.BoxGeometry(0.22, 0.7, 0.24);
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex });
   const leftLeg = new THREE.Mesh(legGeo, pantsMat);
   leftLeg.position.set(-0.16, 0.35, 0);
   leftLeg.castShadow = true;
@@ -979,15 +1149,13 @@ function createCharacterMesh() {
   rightLeg.castShadow = true;
   group.add(rightLeg);
 
-  // Jakke/krop
   const bodyGeo = new THREE.BoxGeometry(0.62, 0.85, 0.36);
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: jacketHex });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.position.y = 1.1;
   body.castShadow = true;
   group.add(body);
 
-  // Arme
   const armGeo = new THREE.BoxGeometry(0.18, 0.72, 0.2);
   const leftArm = new THREE.Mesh(armGeo, bodyMat);
   leftArm.position.set(-0.42, 1.1, 0);
@@ -999,7 +1167,6 @@ function createCharacterMesh() {
   rightArm.castShadow = true;
   group.add(rightArm);
 
-  // Hoved
   const headGeo = new THREE.BoxGeometry(0.46, 0.46, 0.46);
   const headMat = new THREE.MeshStandardMaterial({ color: 0xfcd34d });
   const head = new THREE.Mesh(headGeo, headMat);
@@ -1007,7 +1174,6 @@ function createCharacterMesh() {
   head.castShadow = true;
   group.add(head);
 
-  // Hat
   const brimGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.06, 12);
   const hatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
   const brim = new THREE.Mesh(brimGeo, hatMat);
@@ -1038,7 +1204,7 @@ function animateCharacterWalk(mesh, dt) {
   ud.prevX = mesh.position.x;
   ud.prevZ = mesh.position.z;
 
-  if (moved > 0.005) {
+  if (moved > 0.004) {
     ud.walkPhase += dt * 13;
     const swing = Math.sin(ud.walkPhase) * 0.55;
     ud.leftLeg.rotation.x = swing;
@@ -1097,20 +1263,38 @@ window.addEventListener("keydown", async (e) => {
   keys[e.code] = true;
 
   if (e.code === "Escape" && gameState === "PLAYING") {
+    if (activeTaskTowerIdx !== -1) {
+      closeHackTask();
+      return;
+    }
     isPaused = !isPaused;
     pauseOverlay.classList.toggle("hidden", !isPaused);
   }
 
-  // Hider kaster røgbombe med SPACE
-  if (e.code === "Space" && gameState === "PLAYING" && myRole === "hider" && isAlive && !smokeUsed && !isPaused) {
-    smokeUsed = true;
-    const smokeBadge = document.getElementById("hud-smoke-status");
-    smokeBadge.textContent = "💨 RØGBOMBE: BRUGT";
-    smokeBadge.classList.add("used");
+  // Åbn hack-task med E når Hider står ved et uhacket tårn
+  if (e.code === "KeyE" && gameState === "PLAYING" && myRole === "hider" && isAlive && !isPaused) {
+    if (activeTaskTowerIdx === -1 && nearTerminalIndex !== -1) {
+      openHackTask(nearTerminalIndex);
+    }
+  }
 
-    await update(ref(db, `hide_rooms/${roomCode}`), {
-      smokeEvent: { id: myId + "_" + Date.now(), x: myPos.x, z: myPos.z }
-    });
+  // SPACE: Tryk på timing-task hvis åben, ellers kast røgbombe
+  if (e.code === "Space" && gameState === "PLAYING" && myRole === "hider" && isAlive && !isPaused) {
+    if (activeTaskTowerIdx !== -1 && activeTaskType === "TIMING") {
+      e.preventDefault();
+      triggerTimingLockAttempt();
+      return;
+    }
+    if (!smokeUsed && activeTaskTowerIdx === -1) {
+      smokeUsed = true;
+      const smokeBadge = document.getElementById("hud-smoke-status");
+      smokeBadge.textContent = "💨 RØGBOMBE: BRUGT";
+      smokeBadge.classList.add("used");
+
+      await update(ref(db, `hide_rooms/${roomCode}`), {
+        smokeEvent: { id: myId + "_" + Date.now(), x: myPos.x, z: myPos.z }
+      });
+    }
   }
 });
 
@@ -1144,7 +1328,6 @@ window.addEventListener("mousemove", (e) => {
 window.addEventListener("mousedown", async (e) => {
   if (gameState !== "PLAYING" || myRole !== "hunter" || isPaused) return;
 
-  // Højreklik: Zoom ind på sigtekornet
   if (e.button === 2) {
     isZoomed = true;
     return;
@@ -1160,7 +1343,10 @@ window.addEventListener("mousedown", async (e) => {
 
   let hitHiderId = null;
   for (const [id, p] of Object.entries(playersData)) {
-    if (p.role === "hider" && p.alive && Math.hypot(p.x - aimX, p.z - aimZ) < 1.45) {
+    const mesh = playerMeshes[id];
+    const checkX = mesh ? mesh.position.x : p.x;
+    const checkZ = mesh ? mesh.position.z : p.z;
+    if (p.role === "hider" && p.alive && Math.hypot(checkX - aimX, checkZ - aimZ) < 1.45) {
       hitHiderId = id;
       break;
     }
@@ -1174,7 +1360,10 @@ window.addEventListener("mousedown", async (e) => {
 
   let hitNpcId = null;
   for (const [id, npc] of Object.entries(npcsData)) {
-    if (npc.alive && Math.hypot(npc.x - aimX, npc.z - aimZ) < 1.45) {
+    const mesh = npcMeshes[id];
+    const checkX = mesh ? mesh.position.x : npc.x;
+    const checkZ = mesh ? mesh.position.z : npc.z;
+    if (npc.alive && Math.hypot(checkX - aimX, checkZ - aimZ) < 1.45) {
       hitNpcId = id;
       break;
     }
@@ -1202,10 +1391,10 @@ function showBanner(text) {
   banner.textContent = text;
   banner.classList.remove("hidden");
   clearTimeout(banner._timer);
-  banner._timer = setTimeout(() => banner.classList.add("hidden"), 2500);
+  banner._timer = setTimeout(() => banner.classList.add("hidden"), 3000);
 }
 
-// === SYNKRONISER 3D-FIGURER ===
+// === SYNKRONISER 3D-FIGURER (SMOOTH INTERPOLATION) ===
 function syncEntitiesFromFirebase() {
   for (const [id, p] of Object.entries(playersData)) {
     if (p.role !== "hider") continue;
@@ -1214,9 +1403,11 @@ function syncEntitiesFromFirebase() {
       if (playerMeshes[id]) {
         scene.remove(playerMeshes[id]);
         delete playerMeshes[id];
+        delete playerTargets[id];
       }
       if (id === myId && isAlive) {
         isAlive = false;
+        closeHackTask();
         showBanner("💀 DU BLEV SKUDT AF HUNTEREN!");
         if (selfRingMesh) selfRingMesh.visible = false;
         document.getElementById("hud-hider-status").textContent = "💀 ELIMINERET";
@@ -1225,20 +1416,16 @@ function syncEntitiesFromFirebase() {
     }
 
     if (!playerMeshes[id]) {
-      playerMeshes[id] = createCharacterMesh();
+      playerMeshes[id] = createCharacterMesh(p.outfit ?? 0, p.pants ?? 0);
       playerMeshes[id].position.set(p.x, 0, p.z);
       playerMeshes[id].userData.prevX = p.x;
       playerMeshes[id].userData.prevZ = p.z;
       scene.add(playerMeshes[id]);
     }
 
-    const mesh = playerMeshes[id];
     if (id !== myId) {
-      mesh.position.x += (p.x - mesh.position.x) * 0.35;
-      mesh.position.z += (p.z - mesh.position.z) * 0.35;
-      mesh.rotation.y = p.rotY || 0;
+      playerTargets[id] = { x: p.x, z: p.z, rotY: p.rotY || 0 };
     }
-    mesh.userData.bodyMat.color.setHex(p.hacking ? 0xfacc15 : 0x2563eb);
   }
 
   for (const [id, npc] of Object.entries(npcsData)) {
@@ -1246,56 +1433,75 @@ function syncEntitiesFromFirebase() {
       if (npcMeshes[id]) {
         scene.remove(npcMeshes[id]);
         delete npcMeshes[id];
+        delete npcTargets[id];
       }
       continue;
     }
 
     if (!npcMeshes[id]) {
-      npcMeshes[id] = createCharacterMesh();
+      npcMeshes[id] = createCharacterMesh(npc.outfit ?? 0, npc.pants ?? 0);
       npcMeshes[id].position.set(npc.x, 0, npc.z);
       npcMeshes[id].userData.prevX = npc.x;
       npcMeshes[id].userData.prevZ = npc.z;
       scene.add(npcMeshes[id]);
     }
 
-    const mesh = npcMeshes[id];
     if (!isHost) {
-      mesh.position.x += (npc.x - mesh.position.x) * 0.35;
-      mesh.position.z += (npc.z - mesh.position.z) * 0.35;
-      mesh.rotation.y = npc.rotY || 0;
+      npcTargets[id] = { x: npc.x, z: npc.z, rotY: npc.rotY || 0 };
     }
   }
-
-  terminalsData.forEach((t, i) => {
-    const grp = terminalGroups[i];
-    if (grp) {
-      const col = t.hacked ? 0x3b82f6 : 0x22c55e;
-      grp.userData.core.material.color.setHex(col);
-      grp.userData.core.material.emissive.setHex(t.hacked ? 0x1d4ed8 : 0x15803d);
-      grp.userData.beacon.material.color.setHex(t.hacked ? 0x60a5fa : 0x4ade80);
-      grp.userData.zoneRing.material.color.setHex(col);
-    }
-  });
 }
 
-function updateHUD() {
+// Tjek om et tårn er offentligt afsløret (5 sekunder efter hackedAt)
+function isTowerRevealed(t) {
+  return t.hackedAt && t.hackedAt > 0 && Date.now() - t.hackedAt >= ALARM_DELAY_MS;
+}
+
+function updateTerminalsAndHUD() {
   const mins = String(Math.floor(timeLeft / 60)).padStart(2, "0");
   const secs = String(Math.max(0, Math.floor(timeLeft % 60))).padStart(2, "0");
   document.getElementById("hud-timer").textContent = `${mins}:${secs}`;
 
-  const hackedCount = terminalsData.filter((t) => t.hacked).length;
-  document.getElementById("hud-objectives").textContent = `💻 HACKEDE TERMINALER: ${hackedCount} / 3`;
+  const revealedCount = terminalsData.filter((t) => isTowerRevealed(t)).length;
+
+  // Hvis et nyt tårn lige har passeret de 5 sekunders forsinkelse -> udløs alarm!
+  if (revealedCount > knownRevealedCount) {
+    knownRevealedCount = revealedCount;
+    playTone(320, "sawtooth", 0.45, 0.25);
+    if (myRole === "hunter") {
+      showBanner(`🚨 ALARM! Et datatårn er blevet hacket (${revealedCount}/3)!`);
+    }
+  }
+
+  document.getElementById("hud-objectives").textContent = `📡 HACKEDE TÅRNE: ${revealedCount} / 3`;
   document.getElementById("hud-ammo").textContent = `${hunterAmmo} / 3`;
+
+  terminalsData.forEach((t, i) => {
+    const grp = terminalGroups[i];
+    if (!grp) return;
+
+    const revealed = isTowerRevealed(t);
+    const pendingForHider = myRole === "hider" && t.hackedAt > 0 && !revealed;
+
+    // For Hunteren forbliver tårnet grønt indtil de 5 sekunder er gået!
+    const col = revealed ? 0x3b82f6 : (pendingForHider ? 0xfacc15 : 0x22c55e);
+    const em = revealed ? 0x1d4ed8 : (pendingForHider ? 0xca8a04 : 0x15803d);
+
+    grp.userData.core.material.color.setHex(col);
+    grp.userData.core.material.emissive.setHex(em);
+    grp.userData.beacon.material.color.setHex(col);
+    grp.userData.zoneRing.material.color.setHex(col);
+  });
 }
 
 function checkWinConditions() {
   if (gameState !== "PLAYING") return;
 
-  const hackedCount = terminalsData.filter((t) => t.hacked).length;
-  if (hackedCount >= 3) {
+  const revealedCount = terminalsData.filter((t) => isTowerRevealed(t)).length;
+  if (revealedCount >= 3) {
     update(ref(db, "hide_rooms/" + roomCode), {
       state: "GAMEOVER",
-      winner: { team: "hiders", reason: "Alle 3 terminaler blev hacket!" }
+      winner: { team: "hiders", reason: "Alle 3 datatårne blev hacket!" }
     });
     return;
   }
@@ -1336,6 +1542,16 @@ function animate(now) {
   lastTime = now;
 
   if (gameState === "PLAYING" && !isPaused) {
+    updateTerminalsAndHUD();
+
+    // Timing-task cursor bevægelse
+    if (activeTaskTowerIdx !== -1 && activeTaskType === "TIMING") {
+      timingCursorPos += timingDir * dt * 115;
+      if (timingCursorPos >= 96) { timingCursorPos = 96; timingDir = -1; }
+      if (timingCursorPos <= 2) { timingCursorPos = 2; timingDir = 1; }
+      document.getElementById("timing-cursor").style.left = timingCursorPos + "%";
+    }
+
     // Kamera zoom for Hunter
     if (myRole === "hunter" && crosshairGroup) {
       const targetCamPos = isZoomed
@@ -1349,26 +1565,27 @@ function animate(now) {
       camera.lookAt(targetLookAt);
     }
 
-    // Hider bevægelse & hacking
+    // Hider bevægelse (kun når man ikke har en hack-task åben)
     if (myRole === "hider" && isAlive) {
-      let dx = 0;
-      let dz = 0;
-      if (keys["KeyW"] || keys["ArrowUp"]) dz -= 1;
-      if (keys["KeyS"] || keys["ArrowDown"]) dz += 1;
-      if (keys["KeyA"] || keys["ArrowLeft"]) dx -= 1;
-      if (keys["KeyD"] || keys["ArrowRight"]) dx += 1;
+      if (activeTaskTowerIdx === -1) {
+        let dx = 0;
+        let dz = 0;
+        if (keys["KeyW"] || keys["ArrowUp"]) dz -= 1;
+        if (keys["KeyS"] || keys["ArrowDown"]) dz += 1;
+        if (keys["KeyA"] || keys["ArrowLeft"]) dx -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"]) dx += 1;
 
-      const isMoving = dx !== 0 || dz !== 0;
-      if (isMoving) {
-        const len = Math.hypot(dx, dz);
-        dx /= len;
-        dz /= len;
+        if (dx !== 0 || dz !== 0) {
+          const len = Math.hypot(dx, dz);
+          dx /= len;
+          dz /= len;
 
-        const nextX = myPos.x + dx * WALK_SPEED * dt;
-        const nextZ = myPos.z + dz * WALK_SPEED * dt;
-        if (!collidesWithObstacle(nextX, myPos.z)) myPos.x = nextX;
-        if (!collidesWithObstacle(myPos.x, nextZ)) myPos.z = nextZ;
-        myPos.rotY = Math.atan2(dx, dz);
+          const nextX = myPos.x + dx * WALK_SPEED * dt;
+          const nextZ = myPos.z + dz * WALK_SPEED * dt;
+          if (!collidesWithObstacle(nextX, myPos.z)) myPos.x = nextX;
+          if (!collidesWithObstacle(myPos.x, nextZ)) myPos.z = nextZ;
+          myPos.rotY = Math.atan2(dx, dz);
+        }
       }
 
       if (playerMeshes[myId]) {
@@ -1379,32 +1596,42 @@ function animate(now) {
         selfRingMesh.position.set(myPos.x, 0.08, myPos.z);
       }
 
-      let nearTermIdx = -1;
+      // Tjek om Hider står tæt på et uhacket tårn
+      nearTerminalIndex = -1;
       terminalsData.forEach((t, idx) => {
-        if (!t.hacked && Math.hypot(myPos.x - t.x, myPos.z - t.z) < 2.4) {
-          nearTermIdx = idx;
+        if ((!t.hackedAt || t.hackedAt === 0) && Math.hypot(myPos.x - t.x, myPos.z - t.z) < 2.5) {
+          nearTerminalIndex = idx;
         }
       });
 
-      const hackBar = document.getElementById("hack-bar-wrap");
-      if (nearTermIdx !== -1 && !isMoving) {
-        myPos.hacking = true;
-        currentHackProgress += dt;
-        hackBar.classList.remove("hidden");
-        document.getElementById("hack-fill").style.width =
-          Math.min(100, (currentHackProgress / HACK_DURATION) * 100) + "%";
-
-        if (currentHackProgress >= HACK_DURATION) {
-          update(ref(db, `hide_rooms/${roomCode}/terminals/${nearTermIdx}`), { hacked: true });
-          playTone(780, "triangle", 0.3);
-          currentHackProgress = 0;
-          myPos.hacking = false;
-          hackBar.classList.add("hidden");
-        }
+      const statusBadge = document.getElementById("hud-hider-status");
+      if (nearTerminalIndex !== -1) {
+        statusBadge.textContent = "💻 TRYK [E] FOR AT HACKE TÅRN";
+        statusBadge.classList.add("near-tower");
       } else {
-        myPos.hacking = false;
-        currentHackProgress = 0;
-        hackBar.classList.add("hidden");
+        statusBadge.textContent = "🟢 SKJULT I MÆNGDEN";
+        statusBadge.classList.remove("near-tower");
+      }
+    }
+
+    // Glidende interpolation for fjernspillere & NPC'er (100% samme bevægelse!)
+    const lerpFactor = Math.min(1, dt * 14);
+    for (const [id, target] of Object.entries(playerTargets)) {
+      const mesh = playerMeshes[id];
+      if (mesh) {
+        mesh.position.x += (target.x - mesh.position.x) * lerpFactor;
+        mesh.position.z += (target.z - mesh.position.z) * lerpFactor;
+        mesh.rotation.y = target.rotY;
+      }
+    }
+    if (!isHost) {
+      for (const [id, target] of Object.entries(npcTargets)) {
+        const mesh = npcMeshes[id];
+        if (mesh) {
+          mesh.position.x += (target.x - mesh.position.x) * lerpFactor;
+          mesh.position.z += (target.z - mesh.position.z) * lerpFactor;
+          mesh.rotation.y = target.rotY;
+        }
       }
     }
 
@@ -1451,10 +1678,11 @@ function animate(now) {
         secondTimer = 0;
         timeLeft = Math.max(0, timeLeft - 1);
         update(ref(db, `hide_rooms/${roomCode}`), { timeLeft });
+        checkWinConditions();
       }
     }
 
-    // Animer gang (svingende ben & arme) på alle karakterer + roter terminal-ikoner
+    // Animer gang på alle karakterer + roter terminal-ikoner
     Object.values(playerMeshes).forEach((m) => animateCharacterWalk(m, dt));
     Object.values(npcMeshes).forEach((m) => animateCharacterWalk(m, dt));
     terminalGroups.forEach((grp) => {
@@ -1474,16 +1702,15 @@ function animate(now) {
       }
     }
 
-    // Synkroniser positioner til Firebase
+    // Synkroniser positioner 20 gange i sekundet (0.05s) for helt glidende bevægelse
     netSyncTimer += dt;
-    if (netSyncTimer >= 0.1) {
+    if (netSyncTimer >= 0.05) {
       netSyncTimer = 0;
       if (myRole === "hider" && isAlive) {
         update(ref(db, `hide_rooms/${roomCode}/players/${myId}`), {
           x: Number(myPos.x.toFixed(2)),
           z: Number(myPos.z.toFixed(2)),
-          rotY: Number(myPos.rotY.toFixed(2)),
-          hacking: myPos.hacking
+          rotY: Number(myPos.rotY.toFixed(2))
         });
       }
       if (isHost) {
