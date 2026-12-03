@@ -27,7 +27,7 @@
     <div class="hide-card">
       <p class="lead" style="text-align:center;">NFCMEDIA ARCADE · SOCIAL STEALTH (2–6 SPILLERE)</p>
       <h1 class="hide-title">🎭 HIDE & HUNT</h1>
-      <p class="sub-text">HIDERS: Gem jer iblandt 35 NPC'er og hack 3 terminaler · HUNTER: Afslør og skyd dem</p>
+      <p class="sub-text">HIDERS: Gem jer blandt 35 borgere og hack alle 3 dataterminaler · HUNTER: Spot og skyd dem</p>
 
       <div class="input-group">
         <label for="player-name">DIT SPILLERNAVN</label>
@@ -107,11 +107,18 @@
   <div id="game-container" class="hidden">
     <canvas id="hide-canvas"></canvas>
 
+    <!-- ROLLE-INTRO BANNER VED START -->
+    <div id="role-intro-card" class="role-intro-card hidden">
+      <div id="intro-role-tag" class="intro-tag">DIN ROLLE</div>
+      <h2 id="intro-role-title">DU ER HIDER</h2>
+      <p id="intro-role-desc">Gå rundt som en almindelig borger, snig dig hen til de 3 lysende dataterminaler og hack dem alle for at vinde!</p>
+    </div>
+
     <!-- TOP HUD -->
     <div class="hide-hud-top">
       <div class="hud-pill role-pill" id="hud-role-badge">ROLLE: ---</div>
       <div class="hud-pill timer-pill" id="hud-timer">02:30</div>
-      <div class="hud-pill objective-pill" id="hud-objectives">TERMINALER: 0/3</div>
+      <div class="hud-pill objective-pill" id="hud-objectives">💻 HACKEDE TERMINALER: 0 / 3</div>
       <div class="hud-pill map-pill"><span id="hud-map-name">BYTORVET</span> · KODE: <span id="hud-code">----</span></div>
     </div>
 
@@ -119,7 +126,7 @@
 
     <!-- HACK BAR (KUN FOR HIDERS) -->
     <div id="hack-bar-wrap" class="hack-bar-wrap hidden">
-      <div class="hack-title">HACKER TERMINAL... STÅ HELT STILLE!</div>
+      <div class="hack-title">💻 HACKER TERMINAL... STÅ HELT STILLE!</div>
       <div class="hack-track">
         <div id="hack-fill" class="hack-fill"></div>
       </div>
@@ -129,12 +136,13 @@
     <div class="hide-hud-bottom">
       <div id="hunter-controls-hud" class="hud-bottom-box hidden">
         <span class="ammo-badge">🎯 PATRONER: <strong id="hud-ammo">3 / 3</strong></span>
-        <span class="hint-txt">Venstreklik på en mistænkt for at skyde · Pas på civile! · ESC: Pause</span>
+        <span class="hint-txt">Venstreklik: Skyd · Hold Højreklik: Zoom ind · ESC: Pause</span>
       </div>
 
       <div id="hider-controls-hud" class="hud-bottom-box hidden">
         <span class="hider-badge" id="hud-hider-status">🟢 SKJULT I MÆNGDEN</span>
-        <span class="hint-txt">WASD / Piletaster: Gå · Stå ved grøn terminal for at hacke · ESC: Pause</span>
+        <span class="smoke-badge" id="hud-smoke-status">💨 RØGBOMBE: KLAR (SPACE)</span>
+        <span class="hint-txt">WASD: Gå · Stå ved terminal for at hacke · ESC: Pause</span>
       </div>
     </div>
 
