@@ -89,7 +89,6 @@ function getPoolForCategory(categoryKey) {
     });
   }
 
-  // Fjern eventuelle dubletter automatisk baseret på navn
   const seen = new Set();
   return rawList.filter((item) => {
     const key = item.name.trim().toLowerCase();
@@ -271,7 +270,7 @@ document.getElementById("create-btn").addEventListener("click", async () => {
     turn: "p1",
     settings: { category, charCount, totalRounds },
     players: {
-      p1: { id: myId, name: myName, score: 0, secretId: null, remaining: charCount }
+      p1: { id: myId, name: myName, score: 0, secretId: null, remaining: charCount, eliminatedIds: [] }
     }
   });
 
@@ -325,9 +324,11 @@ document.getElementById("join-btn").addEventListener("click", async () => {
       name: myName,
       score: 0,
       secretId: null,
-      remaining: actualCount
+      remaining: actualCount,
+      eliminatedIds: []
     },
-    "players/p1/remaining": actualCount
+    "players/p1/remaining": actualCount,
+    "players/p1/eliminatedIds": []
   });
 
   onDisconnect(ref(db, `rooms/${roomCode}/players/p2`)).remove();
@@ -453,7 +454,7 @@ document.getElementById("confirm-secret-btn").addEventListener("click", async ()
 });
 
 // =========================================================================
-// 8. DET FYSISKE SPILLEBRÆT & TUR-SYSTEM (SKÆRM 4)
+// 8. DET FYSISKE SPILLEBRÆT & SPEJLVENDT MODSTANDER-BRÆT (SKÆRM 4)
 // =========================================================================
 function updateGameHUD(data) {
   const p1 = data.players.p1;
@@ -555,9 +556,12 @@ function renderBoards(data) {
         myEliminatedIds.delete(person.id);
       }
 
-      const remainingCount = activeCharacters.length - myEliminatedIds.size;
+      const eliminatedArray = Array.from(myEliminatedIds);
+      const remainingCount = activeCharacters.length - eliminatedArray.length;
+
       await update(ref(db, `rooms/${roomCode}/players/${myRole}`), {
-        remaining: remainingCount
+        remaining: remainingCount,
+        eliminatedIds: eliminatedArray
       });
     });
 
@@ -571,15 +575,18 @@ function renderBoards(data) {
   updateOpponentBoardVisuals(data);
 }
 
+// 1-TIL-1 SPEJL AF PRÆCIS DE BRIKKER MODSTANDEREN HAR LAGT NED!
 function updateOpponentBoardVisuals(data) {
   const oppRole = myRole === "p1" ? "p2" : "p1";
-  const oppRemaining = data.players[oppRole].remaining;
-  const total = activeCharacters.length;
-  const oppDownCount = Math.max(0, total - oppRemaining);
+  const oppEliminatedList = Array.isArray(data.players[oppRole].eliminatedIds)
+    ? data.players[oppRole].eliminatedIds
+    : [];
+  const oppEliminatedSet = new Set(oppEliminatedList);
 
   const oppFlaps = document.getElementById("opponent-board-grid").children;
   for (let i = 0; i < oppFlaps.length; i++) {
-    if (i < oppDownCount) {
+    const person = activeCharacters[i];
+    if (person && oppEliminatedSet.has(person.id)) {
       oppFlaps[i].classList.add("down");
     } else {
       oppFlaps[i].classList.remove("down");
@@ -602,7 +609,8 @@ document.getElementById("reset-flaps-btn").addEventListener("click", async () =>
   document.querySelectorAll("#my-board-grid .flap-tile").forEach((f) => f.classList.remove("flipped-down"));
   playFlipSound(false);
   await update(ref(db, `rooms/${roomCode}/players/${myRole}`), {
-    remaining: activeCharacters.length
+    remaining: activeCharacters.length,
+    eliminatedIds: []
   });
 });
 
@@ -654,7 +662,6 @@ document.getElementById("confirm-guess-btn").addEventListener("click", async () 
 
   const isCorrect = guessedId === actualSecretId;
 
-  // HVIS FORKERT GÆT: Turen går videre til modstanderen!
   if (!isCorrect) {
     playWrongSound();
     await update(ref(db, "rooms/" + roomCode), {
@@ -669,7 +676,6 @@ document.getElementById("confirm-guess-btn").addEventListener("click", async () 
     return;
   }
 
-  // HVIS RIGTIGT GÆT: Du vinder runden!
   const newScore = currentRoomData.players[myRole].score + 1;
   const totalRounds = currentRoomData.settings.totalRounds;
   const winsNeeded = totalRounds === 99 ? 999 : Math.ceil(totalRounds / 2);
@@ -745,7 +751,9 @@ document.getElementById("next-round-btn").addEventListener("click", async () => 
     wrongGuessNotice: null,
     "players/p1/secretId": null,
     "players/p1/remaining": actualCount,
+    "players/p1/eliminatedIds": [],
     "players/p2/secretId": null,
-    "players/p2/remaining": actualCount
+    "players/p2/remaining": actualCount,
+    "players/p2/eliminatedIds": []
   });
 });
