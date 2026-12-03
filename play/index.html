@@ -1,630 +1,274 @@
-.hidden { display: none !important; }
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Play · NFCMedia</title>
+  <link rel="icon" href="../assets/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="play.css" />
+</head>
+<body class="tabletop-body">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">NFCMEDIA.DK</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Menu">☰</button>
+      <nav class="nav">
+        <a href="../index.html">HOME</a>
+        <a href="../videoer.html">VIDEOER</a>
+        <a href="../billeder.html">BILLEDER</a>
+        <a href="index.html" class="active">PLAY</a>
+      </nav>
+    </div>
+  </header>
 
-.tabletop-body {
-  margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(circle at 50% 25%, #5c3a21 0%, #3a2212 65%, #231308 100%);
-  background-image:
-    repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 2px, transparent 2px, transparent 48px),
-    radial-gradient(circle at 50% 25%, #5c3a21 0%, #3a2212 65%, #231308 100%);
-  color: #141414;
-  font-family: 'Montserrat', sans-serif;
-}
+  <main class="game-viewport">
+    <!-- SKÆRM 0: FORSIDE MED VALG AF MINIGAMES -->
+    <section id="hub-screen" class="center-panel">
+      <div class="play-card">
+        <p class="lead" style="text-align:center;">NFCMEDIA ARCADE · MULTIPLAYER</p>
+        <h1 class="game-logo-title">VÆLG MINIGAME</h1>
+        <p class="box-sub" style="text-align:center; margin-bottom:28px;">
+          Spil mod dine venner direkte i browseren med lobbykode.
+        </p>
 
-.game-viewport {
-  max-width: 1220px;
-  margin: 22px auto 40px;
-  padding: 0 16px;
-}
+        <div class="games-hub-grid">
+          <!-- SPIL 1: HVEM ER HVEM -->
+          <div class="game-tile" id="select-guesswho-btn">
+            <div class="game-tile-badge live">1V1 · KLAR</div>
+            <div class="game-tile-icon">🕵️</div>
+            <h3>HVEM ER HVEM?</h3>
+            <p>Vælg kategori, stil spørgsmål, vip brikkerne ned og gæt modstanderens hemmelige person.</p>
+            <span class="btn-primary" style="display:inline-block; margin-top:auto;">SPIL NU</span>
+          </div>
 
-.center-panel {
-  max-width: 880px;
-  margin: 28px auto;
-}
+          <!-- SPIL 2: 3D ARENA SHOOTER -->
+          <a href="shooter/index.html" class="game-tile" style="text-decoration:none; color:inherit;">
+            <div class="game-tile-badge live">2–6 SPILLERE · PC</div>
+            <div class="game-tile-icon">🔫</div>
+            <h3>3D ARENA SHOOTER</h3>
+            <p>Hurtig 3D FPS-kamp på 5 forskellige maps med våbenkasser og granater.</p>
+            <span class="btn-primary" style="display:inline-block; margin-top:auto;">SPIL NU</span>
+          </a>
 
-.play-card {
-  background: #f8f8f5;
-  border-radius: 28px;
-  padding: 32px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-}
+          <!-- SPIL 3: SHADOW CROWD -->
+          <a href="hide/index.html" class="game-tile" style="text-decoration:none; color:inherit;">
+            <div class="game-tile-badge live">2–6 SPILLERE · NYT</div>
+            <div class="game-tile-icon">🎭</div>
+            <h3>SHADOW CROWD</h3>
+            <p>Blend ind blandt 35 borgere og hack 3 datatårne med mini-tasks — eller afslør spionerne som Hunter!</p>
+            <span class="btn-primary" style="display:inline-block; margin-top:auto;">SPIL NU</span>
+          </a>
+        </div>
+      </div>
+    </section>
 
-.game-logo-title {
-  text-align: center;
-  font-size: clamp(28px, 5vw, 44px);
-  font-weight: 900;
-  margin: 4px 0 16px;
-  letter-spacing: -0.03em;
-}
+    <!-- SKÆRM 1: LOBBY START & SETTINGS -->
+    <section id="lobby-screen" class="center-panel hidden">
+      <div class="play-card">
+        <div style="margin-bottom:10px;">
+          <button id="back-to-hub-btn" class="btn-secondary" style="padding:8px 14px; font-size:11px;">← ALLE SPIL</button>
+        </div>
+        <p class="lead" style="text-align:center;">NFCMEDIA PLAY · 1V1</p>
+        <h1 class="game-logo-title">HVEM ER HVEM?</h1>
 
-.box-sub {
-  font-size: 13px;
-  color: #66645f;
-  margin: 0 0 14px;
-}
+        <div class="input-group">
+          <label for="player-name">DIT NAVN</label>
+          <input type="text" id="player-name" placeholder="F.eks. Tristan" maxlength="16" />
+        </div>
 
-/* =========================================================
-   HUB GRID (MINIGAME VALG)
-   ========================================================= */
-.games-hub-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
+        <div class="lobby-actions">
+          <div class="action-box">
+            <h3>OPRET NY LOBBY</h3>
+            <p class="box-sub">Du er lobby-leader og vælger reglerne.</p>
 
-.game-tile {
-  background: #fff;
-  border: 1px solid rgba(20, 20, 20, 0.08);
-  border-radius: 22px;
-  padding: 22px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
+            <!-- NY KATEGORI-VÆLGER -->
+            <div class="setting-item" style="margin-bottom:12px;">
+              <label for="setting-category">KATEGORI / GENRE</label>
+              <select id="setting-category">
+                <option value="RANDOM" selected>🎲 Random (Alle blandet)</option>
+                <option value="YOUTUBERE">📺 YouTubere</option>
+                <option value="MUSIKERE">🎵 Musikere</option>
+                <option value="PERSONLIG">🏠 Personlig</option>
+              </select>
+            </div>
 
-.game-tile:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
-}
+            <div class="settings-grid">
+              <div class="setting-item">
+                <label for="setting-count">ANTAL PERSONER</label>
+                <select id="setting-count">
+                  <option value="10">10 personer (Hurtig)</option>
+                  <option value="20" selected>20 personer (Standard)</option>
+                  <option value="30">30 personer (Kæmpe)</option>
+                </select>
+              </div>
+              <div class="setting-item">
+                <label for="setting-rounds">ANTAL RUNDER</label>
+                <select id="setting-rounds">
+                  <option value="1">1 runde</option>
+                  <option value="3" selected>Bedst af 3 (Først til 2)</option>
+                  <option value="5">Bedst af 5 (Først til 3)</option>
+                  <option value="99">Frie runder (Uendelig)</option>
+                </select>
+              </div>
+            </div>
 
-.game-tile-badge {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
-  margin-bottom: 12px;
-}
+            <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
+          </div>
 
-.game-tile-icon {
-  font-size: 38px;
-  margin-bottom: 8px;
-}
+          <div class="action-divider">ELLER</div>
 
-.game-tile h3 {
-  margin: 0 0 8px;
-  font-size: 17px;
-  font-weight: 900;
-}
+          <div class="action-box">
+            <h3>JOIN LOBBY</h3>
+            <p class="box-sub">Indtast den 4-tegns kode fra din ven.</p>
+            <div class="join-row">
+              <input type="text" id="room-code-input" placeholder="KODE" maxlength="4" />
+              <button id="join-btn" class="btn-secondary">JOIN</button>
+            </div>
+          </div>
+        </div>
+        <p id="lobby-error" class="error-msg"></p>
+      </div>
+    </section>
 
-.game-tile p {
-  font-size: 12.5px;
-  color: #66645f;
-  line-height: 1.5;
-  margin: 0 0 18px;
-}
+    <!-- SKÆRM 2: VENTER PÅ MODSTANDER -->
+    <section id="waiting-screen" class="center-panel hidden">
+      <div class="play-card" style="text-align:center;">
+        <p class="lead">VENTER PÅ MODSTANDER...</p>
+        <h2>DEL DENNE KODE MED DIN VEN:</h2>
+        <div class="code-display" id="display-room-code">----</div>
+        <p id="waiting-settings-info" class="box-sub"></p>
+        <button id="copy-link-btn" class="btn-secondary">KOPIER LOBBYKODE</button>
+        <p id="copy-feedback" class="copy-feedback"></p>
+      </div>
+    </section>
 
-/* =========================================================
-   LOBBY & VENTERUM
-   ========================================================= */
-.input-group {
-  max-width: 340px;
-  margin: 0 auto 22px;
-  text-align: center;
-}
+    <!-- SKÆRM 3: VÆLG DIN HEMMELIGE PERSON -->
+    <section id="pick-screen" class="center-panel hidden">
+      <div class="play-card pick-panel">
+        <div class="pick-header">
+          <div>
+            <span class="round-pill" id="pick-round-badge">RUNDE 1</span>
+            <h2>VÆLG DIN HEMMELIGE PERSON</h2>
+            <p class="box-sub">Klik på den person, din modstander skal prøve at gætte.</p>
+          </div>
+          <button id="random-pick-btn" class="btn-secondary">🎲 TILFÆLDIG</button>
+        </div>
 
-.input-group label, .setting-item label {
-  display: block;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #66645f;
-  margin-bottom: 6px;
-}
+        <div id="pick-grid" class="pick-grid"></div>
 
-input[type="text"], select {
-  width: 100%;
-  padding: 12px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(20, 20, 20, 0.16);
-  background: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: center;
-  outline: none;
-}
+        <div class="pick-footer">
+          <span id="pick-status-text">Vælg en person på listen ovenfor...</span>
+          <button id="confirm-secret-btn" class="btn-primary" disabled>LÅS VALG</button>
+        </div>
+      </div>
+    </section>
 
-.lobby-actions {
-  display: grid;
-  grid-template-columns: 1.35fr auto 1fr;
-  gap: 18px;
-  align-items: center;
-}
+    <!-- SKÆRM 4: DET FYSISKE SPILLEBRÆT -->
+    <section id="game-screen" class="board-arena hidden">
+      <div class="top-hud">
+        <div class="hud-players">
+          <span class="player-pill blue-dot"><span id="hud-p1-name">Spiller 1</span> <strong id="hud-p1-score">0</strong></span>
+          <span class="vs-text">mod</span>
+          <span class="player-pill red-dot"><span id="hud-p2-name">Spiller 2</span> <strong id="hud-p2-score">0</strong></span>
+        </div>
 
-.action-box {
-  background: #fff;
-  padding: 22px;
-  border-radius: 22px;
-  border: 1px solid rgba(20, 20, 20, 0.08);
-  text-align: center;
-}
+        <div class="hud-center-badge" id="opponent-remaining-badge">
+          Modstanderens bræt: 20 tilbage
+        </div>
 
-.action-box h3 {
-  margin: 0 0 6px;
-  font-size: 16px;
-  font-weight: 900;
-}
+        <div class="hud-right-badges">
+          <span class="hud-tag" id="hud-round-label">RUNDE 1</span>
+          <span class="hud-tag" id="hud-room-code">----</span>
+          <button id="sound-toggle-btn" class="hud-tag sound-btn" title="Lyd til/fra">🔊</button>
+        </div>
+      </div>
 
-.settings-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 14px;
-}
+      <!-- TUR-BANNER -->
+      <div id="turn-banner" class="turn-banner my-turn">
+        <div class="turn-info">
+          <span class="turn-pulse"></span>
+          <span id="turn-status-label">DIN TUR — Stil et spørgsmål og læg brikker ned</span>
+        </div>
+        <button id="end-turn-btn" class="end-turn-btn">Giv tur videre ➔</button>
+      </div>
 
-.setting-item { text-align: left; }
-.setting-item select { text-align: left; padding: 10px 12px; font-size: 12px; }
+      <!-- HOVEDARENA -->
+      <div class="arena-layout">
+        <div class="boards-column">
+          <div class="plastic-board red-board">
+            <div id="opponent-board-grid" class="flaps-grid opponent-flaps"></div>
+          </div>
 
-.action-divider {
-  font-size: 12px;
-  font-weight: 800;
-  color: #66645f;
-}
+          <div class="plastic-board blue-board">
+            <div id="my-board-grid" class="flaps-grid my-flaps"></div>
+          </div>
+        </div>
 
-.join-row { display: flex; gap: 8px; }
-#room-code-input { text-transform: uppercase; letter-spacing: 0.2em; }
+        <aside class="right-sidebar">
+          <div class="sidebar-card">
+            <span class="sidebar-pill">Din person</span>
+            <div class="physical-secret-card">
+              <div class="secret-photo-frame">
+                <img id="my-secret-img" src="" alt="Din person">
+              </div>
+              <div class="secret-name-tag" id="my-secret-name">---</div>
+            </div>
+          </div>
 
-.btn-primary, .btn-secondary {
-  padding: 13px 22px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  border: none;
-  transition: transform 0.15s ease;
-}
-.btn-primary { background: #141414; color: #fff; width: 100%; }
-.btn-secondary { background: rgba(20, 20, 20, 0.09); color: #141414; }
-.btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { transform: translateY(-2px); }
-.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+          <button id="open-guess-btn" class="sidebar-btn guess-btn">🎯 Gæt modstander</button>
+          <button id="reset-flaps-btn" class="sidebar-btn">↺ Rejs alle brikker</button>
+        </aside>
+      </div>
+    </section>
 
-.error-msg { color: #c92a2a; font-weight: 700; font-size: 13px; text-align: center; margin-top: 12px; }
-.code-display {
-  font-size: 62px;
-  font-weight: 900;
-  letter-spacing: 0.2em;
-  background: #fff;
-  display: inline-block;
-  padding: 14px 34px;
-  border-radius: 22px;
-  border: 2px dashed rgba(20, 20, 20, 0.22);
-  margin: 14px 0 12px;
-}
-.copy-feedback { font-size: 12px; font-weight: 700; color: #2b8a3e; margin-top: 10px; }
+    <!-- GÆT MODAL -->
+    <div id="guess-modal" class="modal hidden">
+      <div class="modal-content play-card">
+        <h3>HVEM ER MODSTANDEREN?</h3>
+        <p class="box-sub">Pas på! Gætter du forkert, vinder din modstander runden.</p>
+        <select id="guess-select"></select>
+        <div class="modal-btns">
+          <button id="cancel-guess-btn" class="btn-secondary">ANNULLER</button>
+          <button id="confirm-guess-btn" class="btn-primary">LÅS GÆT</button>
+        </div>
+      </div>
+    </div>
 
-/* =========================================================
-   VÆLG HEMMELIG PERSON (SKÆRM 3)
-   ========================================================= */
-.pick-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.pick-header h2 { margin: 4px 0; font-size: 22px; font-weight: 900; }
-.round-pill {
-  display: inline-block;
-  background: #141414;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  padding: 4px 10px;
-  border-radius: 999px;
-}
+    <!-- RUNDE / KAMP RESULTAT MODAL -->
+    <div id="result-modal" class="modal hidden">
+      <div class="modal-content play-card" style="text-align:center;">
+        <p class="lead" id="result-subtitle">RUNDE SLUT</p>
+        <h2 id="result-title" style="font-size:32px; margin:8px 0;">DU VANDT RUNDEN!</h2>
+        <p id="result-details" class="box-sub"></p>
+        <div class="score-summary" id="result-scoreboard"></div>
 
-.pick-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-  gap: 10px;
-  max-height: 55vh;
-  overflow-y: auto;
-  padding: 4px;
-}
+        <div id="next-round-controls" style="margin-top:20px;">
+          <button id="next-round-btn" class="btn-primary">START NÆSTE RUNDE</button>
+          <p id="waiting-host-next-msg" class="box-sub hidden">Venter på at lobby-leaderen starter næste runde...</p>
+        </div>
 
-.pick-card {
-  background: #fff;
-  border: 3px solid transparent;
-  border-radius: 16px;
-  padding: 6px;
-  text-align: center;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-.pick-card:hover { transform: translateY(-2px); }
-.pick-card.selected {
-  border-color: #2563eb;
-  background: #eff6ff;
-}
-.pick-card img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 10px;
-  display: block;
-  margin-bottom: 6px;
-}
-.pick-card span {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+        <button id="back-to-lobby-btn" onclick="location.href='index.html'" class="btn-secondary hidden" style="margin-top:16px; width:100%;">TILBAGE TIL START</button>
+      </div>
+    </div>
+  </main>
 
-.pick-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(0,0,0,0.08);
-}
-.pick-footer .btn-primary { width: auto; min-width: 160px; }
-#pick-status-text { font-size: 13px; font-weight: 800; }
+  <script>
+    (function(){
+      const btn = document.querySelector('.nav-toggle');
+      const nav = document.querySelector('.nav');
+      if(!btn || !nav) return;
+      btn.addEventListener('click', () => {
+        const open = nav.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+      });
+    })();
+  </script>
 
-/* =========================================================
-   TOP HUD & TUR-BANNER (SKÆRM 4)
-   ========================================================= */
-.top-hud {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.hud-players {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.player-pill {
-  background: rgba(20, 20, 20, 0.78);
-  color: #fff;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.player-pill::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-.player-pill.blue-dot::before { background: #3b82f6; }
-.player-pill.red-dot::before { background: #ef4444; }
-.vs-text { color: rgba(255,255,255,0.7); font-size: 12px; font-weight: 700; }
-
-.hud-center-badge, .hud-tag {
-  background: rgba(20, 20, 20, 0.78);
-  color: #fff;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-}
-.hud-right-badges { display: flex; align-items: center; gap: 6px; }
-.sound-btn { border: none; cursor: pointer; }
-
-.turn-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 20px;
-  border-radius: 999px;
-  margin-bottom: 18px;
-  color: #fff;
-  font-weight: 800;
-  font-size: 13px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-}
-.turn-banner.my-turn {
-  background: linear-gradient(90deg, #15803d, #22c55e);
-}
-.turn-banner.opp-turn {
-  background: linear-gradient(90deg, #7f1d1d, #b91c1c);
-}
-
-.turn-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.turn-pulse {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 10px #fff;
-}
-
-.end-turn-btn {
-  background: #fff;
-  color: #141414;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-  transition: transform 0.14s ease;
-}
-.end-turn-btn:hover { transform: scale(1.04); }
-
-/* =========================================================
-   FYSISKE PLASTIK-SPILLEBRÆTTER & 3D KLAP-BRIKKER
-   ========================================================= */
-.arena-layout {
-  display: grid;
-  grid-template-columns: 1fr 220px;
-  gap: 20px;
-  align-items: start;
-}
-
-.boards-column {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* Modstanderens røde plastik-bræt */
-.plastic-board.red-board {
-  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-  border: 3px solid #991b1b;
-  border-radius: 20px;
-  padding: 12px 18px;
-  box-shadow: 0 12px 24px rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.35);
-}
-
-.opponent-flaps {
-  display: grid;
-  gap: 8px;
-  perspective: 600px;
-}
-
-.opp-mini-flap {
-  height: 36px;
-  background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
-  border: 2px solid #7f1d1d;
-  border-radius: 8px;
-  box-shadow: 0 4px 0 #7f1d1d, 0 6px 10px rgba(0,0,0,0.3);
-  transform-origin: bottom center;
-  transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s ease;
-  position: relative;
-}
-.opp-mini-flap::after {
-  content: "?";
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  font-size: 14px;
-  color: #b91c1c;
-}
-.opp-mini-flap.down {
-  transform: rotateX(78deg) scaleY(0.45);
-  opacity: 0.38;
-  box-shadow: none;
-}
-
-/* Dit eget blå plastik-bræt */
-.plastic-board.blue-board {
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-  border: 4px solid #1e3a8a;
-  border-radius: 24px;
-  padding: 18px;
-  box-shadow: 0 18px 36px rgba(0,0,0,0.55), inset 0 3px 6px rgba(255,255,255,0.35);
-}
-
-.my-flaps {
-  display: grid;
-  gap: 12px;
-  perspective: 900px;
-}
-
-/* Hver fysisk klap-brik med hvid kortramme, hængsel og 3D-vippeeffekt */
-.flap-tile {
-  background: #172554;
-  border-radius: 14px;
-  padding: 5px;
-  box-shadow: inset 0 3px 8px rgba(0,0,0,0.65);
-  cursor: pointer;
-  user-select: none;
-}
-
-.flap-card {
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 5px 5px 7px;
-  box-shadow: 0 5px 0 #cbd5e1, 0 8px 14px rgba(0,0,0,0.35);
-  transform-origin: bottom center;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease, opacity 0.25s ease;
-  position: relative;
-}
-
-.flap-tile:hover:not(.flipped-down) .flap-card {
-  transform: translateY(-3px);
-}
-
-/* Når brikken slås ned! */
-.flap-tile.flipped-down .flap-card {
-  transform: rotateX(74deg) scaleY(0.55);
-  filter: grayscale(100%) brightness(0.42);
-  opacity: 0.65;
-  box-shadow: 0 1px 0 #64748b;
-}
-
-.flap-photo-box {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 7px;
-  overflow: hidden;
-  background: #e2e8f0;
-  margin-bottom: 5px;
-}
-
-.flap-photo-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.flap-label {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 3px 4px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 900;
-  color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* =========================================================
-   HØJRE SIDEBAR (DIN HEMMELIGE PERSON + KNAPPER)
-   ========================================================= */
-.right-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sidebar-card {
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 22px;
-  padding: 14px;
-  text-align: center;
-  box-shadow: 0 14px 30px rgba(0,0,0,0.45);
-}
-
-.sidebar-pill {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #94a3b8;
-  margin-bottom: 10px;
-}
-
-.physical-secret-card {
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 7px 7px 10px;
-  box-shadow: 0 6px 0 #cbd5e1;
-}
-
-.secret-photo-frame {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 9px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-.secret-photo-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.secret-name-tag {
-  background: #facc15;
-  color: #141414;
-  font-size: 13px;
-  font-weight: 900;
-  padding: 5px 8px;
-  border-radius: 8px;
-}
-
-.sidebar-btn {
-  width: 100%;
-  padding: 13px 14px;
-  border-radius: 999px;
-  border: none;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-  background: rgba(255,255,255,0.92);
-  color: #141414;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.35);
-  transition: transform 0.14s ease, opacity 0.14s ease;
-}
-.sidebar-btn.guess-btn {
-  background: #facc15;
-  color: #141414;
-}
-.sidebar-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-.sidebar-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-  background: #475569;
-  color: #cbd5e1;
-}
-
-/* =========================================================
-   MODALS
-   ========================================================= */
-.modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 12, 18, 0.8);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  z-index: 60;
-}
-.modal-content {
-  max-width: 440px;
-  width: 100%;
-}
-.modal-content h3 { margin: 0 0 6px; font-size: 20px; font-weight: 900; }
-.modal-btns {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-}
-.score-summary {
-  background: #fff;
-  padding: 12px;
-  border-radius: 14px;
-  font-size: 16px;
-  margin-top: 12px;
-  border: 1px solid rgba(0,0,0,0.08);
-}
-
-@media (max-width: 860px) {
-  .games-hub-grid, .lobby-actions, .arena-layout { grid-template-columns: 1fr; }
-}
+  <script type="module" src="game.js"></script>
+</body>
+</html>
