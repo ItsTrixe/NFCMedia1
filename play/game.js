@@ -20,7 +20,7 @@ const CHARACTER_CATEGORIES = {
   YOUTUBERE: {
     folder: "billeder/youtubere/",
     people: [
-      { name: "MrBeast", img: "mrbeast.jpg" },
+      { name: "MongoTV", img: "mongotv.jpg" },
       { name: "PewDiePie", img: "pewdiepie.jpg" },
       { name: "IShowSpeed", img: "ishowspeed.jpg" },
       { name: "KSI", img: "ksi.jpg" },
