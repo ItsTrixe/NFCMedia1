@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hide & Hunt · NFCMedia Play</title>
+  <title>Shadow Crowd · NFCMedia Play</title>
   <link rel="icon" href="../../assets/favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,19 +17,17 @@
       <a class="brand" href="../../index.html">NFCMEDIA.DK</a>
       <nav class="nav">
         <a href="../index.html">← ALLE SPIL</a>
-        <a href="index.html" class="active">HIDE & HUNT</a>
+        <a href="index.html" class="active">SHADOW CROWD</a>
       </nav>
     </div>
   </header>
 
-<!-- SPIL 3: SHADOW CROWD -->
-          <a href="hide/index.html" class="game-tile" style="text-decoration:none; color:inherit;">
-            <div class="game-tile-badge live">2–6 SPILLERE · NYT</div>
-            <div class="game-tile-icon">🎭</div>
-            <h3>SHADOW CROWD</h3>
-            <p>Blend ind blandt 35 borgere og hack 3 datatårne med mini-tasks — eller afslør spionerne som Hunter!</p>
-            <span class="btn-primary" style="display:inline-block; margin-top:auto;">SPIL NU</span>
-          </a>
+  <!-- SKÆRM 1: LOBBY START -->
+  <main id="lobby-screen" class="lobby-container">
+    <div class="hide-card">
+      <p class="lead" style="text-align:center;">NFCMEDIA ARCADE · SOCIAL STEALTH (2–6 SPILLERE)</p>
+      <h1 class="hide-title">🎭 SHADOW CROWD</h1>
+      <p class="sub-text">HIDERS: Blend ind blandt 35 borgere og hack alle 3 datatårne · HUNTER: Spot og skyd dem</p>
 
       <div class="input-group">
         <label for="player-name">DIT SPILLERNAVN</label>
@@ -83,7 +81,7 @@
   <!-- SKÆRM 2: VENTERUM -->
   <section id="waiting-screen" class="lobby-container hidden">
     <div class="hide-card" style="text-align:center;">
-      <p class="lead">HIDE & HUNT LOBBY · KLAR TIL START</p>
+      <p class="lead">SHADOW CROWD LOBBY · KLAR TIL START</p>
       <h2>DEL DENNE LOBBYKODE MED DINE VENNER:</h2>
       <div class="code-display" id="display-room-code">----</div>
       <p id="waiting-rules-info" class="sub-text" style="margin-bottom:14px;"></p>
@@ -113,24 +111,54 @@
     <div id="role-intro-card" class="role-intro-card hidden">
       <div id="intro-role-tag" class="intro-tag">DIN ROLLE</div>
       <h2 id="intro-role-title">DU ER HIDER</h2>
-      <p id="intro-role-desc">Gå rundt som en almindelig borger, snig dig hen til de 3 lysende dataterminaler og hack dem alle for at vinde!</p>
+      <p id="intro-role-desc">Gå rundt som en almindelig borger, snig dig hen til de 3 datatårne og løs hack-opgaven. Alarmen går først 5 sek. efter et hack!</p>
     </div>
 
     <!-- TOP HUD -->
     <div class="hide-hud-top">
       <div class="hud-pill role-pill" id="hud-role-badge">ROLLE: ---</div>
       <div class="hud-pill timer-pill" id="hud-timer">02:30</div>
-      <div class="hud-pill objective-pill" id="hud-objectives">💻 HACKEDE TERMINALER: 0 / 3</div>
+      <div class="hud-pill objective-pill" id="hud-objectives">📡 HACKEDE TÅRNE: 0 / 3</div>
       <div class="hud-pill map-pill"><span id="hud-map-name">BYTORVET</span> · KODE: <span id="hud-code">----</span></div>
     </div>
 
     <div id="alert-banner" class="alert-banner hidden"></div>
 
-    <!-- HACK BAR (KUN FOR HIDERS) -->
-    <div id="hack-bar-wrap" class="hack-bar-wrap hidden">
-      <div class="hack-title">💻 HACKER TERMINAL... STÅ HELT STILLE!</div>
-      <div class="hack-track">
-        <div id="hack-fill" class="hack-fill"></div>
+    <!-- HACK TASK MODAL (AMONG US STYLE MINI-GAME FOR HIDERS) -->
+    <div id="hack-task-modal" class="task-overlay hidden">
+      <div class="task-window">
+        <div class="task-header">
+          <span class="task-badge">📡 DATATÅRN SIKKERHEDSSYSTEM</span>
+          <button type="button" id="close-task-btn" class="task-close-btn" title="Afbryd hack">✕</button>
+        </div>
+        <h3 id="task-title">LØS OPGAVEN FOR AT HACKE TÅRNET</h3>
+        <p id="task-subtitle" class="task-sub">Pas på om Hunteren nærmer sig!</p>
+
+        <!-- TASK 1: FORBIND LEDNINGER -->
+        <div id="task-wires" class="task-body hidden">
+          <div class="wires-arena">
+            <div id="wires-left" class="wire-col"></div>
+            <div class="wire-middle-status" id="wire-status-txt">Vælg en farve til venstre...</div>
+            <div id="wires-right" class="wire-col"></div>
+          </div>
+        </div>
+
+        <!-- TASK 2: TAST ADGANGSKODE -->
+        <div id="task-keypad" class="task-body hidden">
+          <div class="keypad-target-box">KODE: <strong id="keypad-target-code">----</strong></div>
+          <div class="keypad-entered-box" id="keypad-entered-display">_ _ _ _</div>
+          <div class="keypad-grid" id="keypad-buttons"></div>
+        </div>
+
+        <!-- TASK 3: TIMING CALIBRATION -->
+        <div id="task-timing" class="task-body hidden">
+          <div class="timing-stage-label">LÅS <span id="timing-hits">0</span> / 2</div>
+          <div class="timing-bar">
+            <div id="timing-zone" class="timing-zone"></div>
+            <div id="timing-cursor" class="timing-cursor"></div>
+          </div>
+          <button type="button" id="timing-stop-btn" class="btn-primary" style="margin-top:16px;">LÅS SIGNAL NU</button>
+        </div>
       </div>
     </div>
 
@@ -144,7 +172,7 @@
       <div id="hider-controls-hud" class="hud-bottom-box hidden">
         <span class="hider-badge" id="hud-hider-status">🟢 SKJULT I MÆNGDEN</span>
         <span class="smoke-badge" id="hud-smoke-status">💨 RØGBOMBE: KLAR (SPACE)</span>
-        <span class="hint-txt">WASD: Gå · Stå ved terminal for at hacke · ESC: Pause</span>
+        <span class="hint-txt" id="hud-hider-hint">WASD: Gå · Gå hen til et tårn og tryk E for at hacke</span>
       </div>
     </div>
 
@@ -168,7 +196,6 @@
         <p id="gameover-reason" style="margin-bottom:14px;"></p>
         <div id="gameover-roles-list" class="final-standings"></div>
 
-        <!-- HOST KAN VÆLGE NÆSTE MAP DIREKTE -->
         <div id="next-map-host-section" class="next-map-section hidden">
           <p class="next-map-label">VÆLG NÆSTE MAP FOR AT SPILLE VIDERE:</p>
           <div class="next-map-grid">
