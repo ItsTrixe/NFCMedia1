@@ -7,7 +7,6 @@ import { getDatabase, ref, set, get, update, onValue, onDisconnect } from "https
 //        play/billeder/youtubere/
 //        play/billeder/musikere/
 //        play/billeder/personlig/
-//    - Skriv navn og filnavn herunder (f.eks. { name: "MrBeast", img: "mrbeast.jpg" })
 // =========================================================================
 const CATEGORY_LABELS = {
   RANDOM: "🎲 Random (Alle)",
@@ -20,7 +19,7 @@ const CHARACTER_CATEGORIES = {
   YOUTUBERE: {
     folder: "billeder/youtubere/",
     people: [
-      { name: "MongoTV", img: "mongotv.jpg" },
+      { name: "MrBeast", img: "mrbeast.jpg" },
       { name: "PewDiePie", img: "pewdiepie.jpg" },
       { name: "IShowSpeed", img: "ishowspeed.jpg" },
       { name: "KSI", img: "ksi.jpg" },
@@ -29,7 +28,8 @@ const CHARACTER_CATEGORIES = {
       { name: "Morten Münster", img: "mortenmunster.jpg" },
       { name: "Niki Topgaard", img: "nikitopgaard.jpg" },
       { name: "Jas & Mika", img: "jasmika.jpg" },
-      { name: "Guldborg", img: "guldborg.jpg" }
+      { name: "Guldborg", img: "guldborg.jpg" },
+      { name: "MongoTV", img: "mongotv.jpg" }
     ]
   },
 
@@ -66,7 +66,6 @@ const CHARACTER_CATEGORIES = {
   }
 };
 
-// Byg samlet liste ud fra valgt kategori
 function getPoolForCategory(categoryKey) {
   if (categoryKey && categoryKey !== "RANDOM" && CHARACTER_CATEGORIES[categoryKey]) {
     const cat = CHARACTER_CATEGORIES[categoryKey];
@@ -77,7 +76,6 @@ function getPoolForCategory(categoryKey) {
     }));
   }
 
-  // RANDOM: Bland alle kategorier sammen
   const all = [];
   Object.entries(CHARACTER_CATEGORIES).forEach(([key, cat]) => {
     cat.people.forEach((p, idx) => {
@@ -109,7 +107,7 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // =========================================================================
-// 3. LYDEFFEKTER (Web Audio API - Klik & Sejrslyd)
+// 3. LYDEFFEKTER
 // =========================================================================
 let soundEnabled = true;
 let audioCtx = null;
@@ -158,7 +156,7 @@ function playWinSound() {
 const myId = "p_" + Math.random().toString(36).substring(2, 9);
 let myName = "";
 let roomCode = "";
-let myRole = ""; // "p1" (host) eller "p2" (guest)
+let myRole = "";
 let currentRoomData = null;
 
 let activeCharacters = [];
@@ -167,7 +165,6 @@ let myEliminatedIds = new Set();
 let renderedRound = 0;
 let lastResultShownRound = 0;
 
-// DOM-elementer
 const hubScreen = document.getElementById("hub-screen");
 const lobbyScreen = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
@@ -177,7 +174,6 @@ const guessModal = document.getElementById("guess-modal");
 const resultModal = document.getElementById("result-modal");
 const errorMsg = document.getElementById("lobby-error");
 
-// Skift mellem spil-hub og Hvem er hvem lobby
 document.getElementById("select-guesswho-btn").addEventListener("click", () => {
   hubScreen.classList.add("hidden");
   lobbyScreen.classList.remove("hidden");
@@ -188,7 +184,6 @@ document.getElementById("back-to-hub-btn").addEventListener("click", () => {
   hubScreen.classList.remove("hidden");
 });
 
-// Fallback-billede hvis en fil ikke er lagt i mappen endnu
 function createFallbackAvatar(name) {
   const initial = (name || "?").charAt(0).toUpperCase();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
@@ -450,15 +445,23 @@ function updateGameHUD(data) {
   const banner = document.getElementById("turn-banner");
   const statusLabel = document.getElementById("turn-status-label");
   const endTurnBtn = document.getElementById("end-turn-btn");
+  const openGuessBtn = document.getElementById("open-guess-btn");
 
-  if (data.turn === myRole) {
+  const isMyTurn = data.turn === myRole;
+
+  if (isMyTurn) {
     banner.className = "turn-banner my-turn";
-    statusLabel.textContent = "DIN TUR — Stil et spørgsmål og læg brikker ned";
+    statusLabel.textContent = "DIN TUR — Stil et spørgsmål eller gæt modstanderen";
     endTurnBtn.classList.remove("hidden");
+    openGuessBtn.disabled = false;
+    openGuessBtn.title = "Brug din tur på at gætte modstanderens person";
   } else {
     banner.className = "turn-banner opp-turn";
     statusLabel.textContent = `MODSTANDERENS TUR — ${opp.name} stiller spørgsmål...`;
     endTurnBtn.classList.add("hidden");
+    openGuessBtn.disabled = true;
+    openGuessBtn.title = "Du kan kun gætte når det er din tur";
+    guessModal.classList.add("hidden");
   }
 
   const mySecretObj = activeCharacters.find((c) => c.id === data.players[myRole].secretId);
@@ -489,9 +492,11 @@ function renderBoards(data) {
     if (myEliminatedIds.has(person.id)) flap.classList.add("flipped-down");
 
     flap.innerHTML = `
-      <div class="flap-card-face">
-        <img src="${person.img}" alt="${person.name}">
-        <div class="flap-name">${person.name}</div>
+      <div class="flap-card">
+        <div class="flap-photo-box">
+          <img src="${person.img}" alt="${person.name}">
+        </div>
+        <div class="flap-label">${person.name}</div>
       </div>
     `;
     attachFallbackOnError(flap.querySelector("img"), person.name);
@@ -560,9 +565,11 @@ document.getElementById("sound-toggle-btn").addEventListener("click", (e) => {
 });
 
 // =========================================================================
-// 9. GÆT MODSTANDER & RUNDE-AFSLUTNING
+// 9. GÆT MODSTANDER & RUNDE-AFSLUTNING (KRÆVER AT DET ER DIN TUR)
 // =========================================================================
 document.getElementById("open-guess-btn").addEventListener("click", () => {
+  if (!currentRoomData || currentRoomData.turn !== myRole) return;
+
   const select = document.getElementById("guess-select");
   select.innerHTML = "";
   activeCharacters.forEach((p) => {
@@ -589,6 +596,7 @@ document.getElementById("cancel-guess-btn").addEventListener("click", () => {
 });
 
 document.getElementById("confirm-guess-btn").addEventListener("click", async () => {
+  if (!currentRoomData || currentRoomData.turn !== myRole) return;
   const guessedId = document.getElementById("guess-select").value;
   guessModal.classList.add("hidden");
 
