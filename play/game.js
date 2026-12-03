@@ -19,7 +19,7 @@ const CHARACTER_CATEGORIES = {
   YOUTUBERE: {
     folder: "billeder/youtubere/",
     people: [
-      { name: "MongoTV", img: "mongotv.jpg" },
+      { name: "MrBeast", img: "mrbeast.jpg" },
       { name: "PewDiePie", img: "pewdiepie.jpg" },
       { name: "IShowSpeed", img: "ishowspeed.jpg" },
       { name: "KSI", img: "ksi.jpg" },
@@ -28,8 +28,7 @@ const CHARACTER_CATEGORIES = {
       { name: "Morten Münster", img: "mortenmunster.jpg" },
       { name: "Niki Topgaard", img: "nikitopgaard.jpg" },
       { name: "Jas & Mika", img: "jasmika.jpg" },
-      { name: "Guldborg", img: "guldborg.jpg" },
-      { name: "MongoTV", img: "mongotv.jpg" }
+      { name: "Guldborg", img: "guldborg.jpg" }
     ]
   },
 
@@ -67,26 +66,37 @@ const CHARACTER_CATEGORIES = {
 };
 
 function getPoolForCategory(categoryKey) {
+  const rawList = [];
+
   if (categoryKey && categoryKey !== "RANDOM" && CHARACTER_CATEGORIES[categoryKey]) {
     const cat = CHARACTER_CATEGORIES[categoryKey];
-    return cat.people.map((p, idx) => ({
-      id: `${categoryKey.toLowerCase()}_${idx}`,
-      name: p.name,
-      img: cat.folder + p.img
-    }));
-  }
-
-  const all = [];
-  Object.entries(CHARACTER_CATEGORIES).forEach(([key, cat]) => {
     cat.people.forEach((p, idx) => {
-      all.push({
-        id: `${key.toLowerCase()}_${idx}`,
+      rawList.push({
+        id: `${categoryKey.toLowerCase()}_${idx}`,
         name: p.name,
         img: cat.folder + p.img
       });
     });
+  } else {
+    Object.entries(CHARACTER_CATEGORIES).forEach(([key, cat]) => {
+      cat.people.forEach((p, idx) => {
+        rawList.push({
+          id: `${key.toLowerCase()}_${idx}`,
+          name: p.name,
+          img: cat.folder + p.img
+        });
+      });
+    });
+  }
+
+  // Fjern eventuelle dubletter automatisk baseret på navn
+  const seen = new Set();
+  return rawList.filter((item) => {
+    const key = item.name.trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
-  return all;
 }
 
 // =========================================================================
@@ -131,6 +141,25 @@ function playFlipSound(isDown) {
   osc.stop(audioCtx.currentTime + 0.08);
 }
 
+function playWrongSound() {
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(210, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.25);
+  gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.25);
+}
+
 function playWinSound() {
   if (!soundEnabled) return;
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -164,6 +193,7 @@ let selectedSecretId = null;
 let myEliminatedIds = new Set();
 let renderedRound = 0;
 let lastResultShownRound = 0;
+let lastWrongGuessId = null;
 
 const hubScreen = document.getElementById("hub-screen");
 const lobbyScreen = document.getElementById("lobby-screen");
@@ -331,6 +361,7 @@ function listenToRoom(code) {
         renderedRound = data.round;
         selectedSecretId = null;
         myEliminatedIds.clear();
+        lastWrongGuessId = null;
         renderPickGrid(data);
       }
 
@@ -415,7 +446,8 @@ document.getElementById("confirm-secret-btn").addEventListener("click", async ()
     const starter = d.round % 2 === 1 ? "p1" : "p2";
     await update(ref(db, "rooms/" + roomCode), {
       status: "playing",
-      turn: starter
+      turn: starter,
+      wrongGuessNotice: null
     });
   }
 });
@@ -449,18 +481,29 @@ function updateGameHUD(data) {
 
   const isMyTurn = data.turn === myRole;
 
+  if (data.wrongGuessNotice && data.wrongGuessNotice.id !== lastWrongGuessId) {
+    lastWrongGuessId = data.wrongGuessNotice.id;
+    playWrongSound();
+  }
+
   if (isMyTurn) {
     banner.className = "turn-banner my-turn";
-    statusLabel.textContent = "DIN TUR — Stil et spørgsmål eller gæt modstanderen";
+    if (data.wrongGuessNotice && Date.now() - data.wrongGuessNotice.at < 7000) {
+      statusLabel.textContent = `❌ ${data.wrongGuessNotice.guesserName} gættede forkert på ${data.wrongGuessNotice.guessedName}! DIN TUR nu`;
+    } else {
+      statusLabel.textContent = "DIN TUR — Stil et spørgsmål eller gæt modstanderen";
+    }
     endTurnBtn.classList.remove("hidden");
     openGuessBtn.disabled = false;
-    openGuessBtn.title = "Brug din tur på at gætte modstanderens person";
   } else {
     banner.className = "turn-banner opp-turn";
-    statusLabel.textContent = `MODSTANDERENS TUR — ${opp.name} stiller spørgsmål...`;
+    if (data.wrongGuessNotice && Date.now() - data.wrongGuessNotice.at < 7000) {
+      statusLabel.textContent = `❌ Forkert gæt på ${data.wrongGuessNotice.guessedName}! Turen er gået videre til ${opp.name}`;
+    } else {
+      statusLabel.textContent = `MODSTANDERENS TUR — ${opp.name} stiller spørgsmål...`;
+    }
     endTurnBtn.classList.add("hidden");
     openGuessBtn.disabled = true;
-    openGuessBtn.title = "Du kan kun gætte når det er din tur";
     guessModal.classList.add("hidden");
   }
 
@@ -480,6 +523,7 @@ function renderBoards(data) {
   const myGrid = document.getElementById("my-board-grid");
   const oppGrid = document.getElementById("opponent-board-grid");
 
+  myGrid.className = "flaps-grid my-flaps " + (count <= 10 ? "count-10" : count <= 20 ? "count-20" : "count-30");
   myGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
   oppGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
@@ -547,7 +591,10 @@ document.getElementById("end-turn-btn").addEventListener("click", async () => {
   if (currentRoomData.turn !== myRole) return;
   const nextTurn = myRole === "p1" ? "p2" : "p1";
   playFlipSound(false);
-  await update(ref(db, "rooms/" + roomCode), { turn: nextTurn });
+  await update(ref(db, "rooms/" + roomCode), {
+    turn: nextTurn,
+    wrongGuessNotice: null
+  });
 });
 
 document.getElementById("reset-flaps-btn").addEventListener("click", async () => {
@@ -565,7 +612,7 @@ document.getElementById("sound-toggle-btn").addEventListener("click", (e) => {
 });
 
 // =========================================================================
-// 9. GÆT MODSTANDER & RUNDE-AFSLUTNING (KRÆVER AT DET ER DIN TUR)
+// 9. GÆT MODSTANDER (RIGTIGT = VIND RUNDE · FORKERT = TUREN GÅR VIDERE!)
 // =========================================================================
 document.getElementById("open-guess-btn").addEventListener("click", () => {
   if (!currentRoomData || currentRoomData.turn !== myRole) return;
@@ -606,22 +653,38 @@ document.getElementById("confirm-guess-btn").addEventListener("click", async () 
   const actualObj = activeCharacters.find((c) => c.id === actualSecretId);
 
   const isCorrect = guessedId === actualSecretId;
-  const roundWinnerRole = isCorrect ? myRole : oppRole;
 
-  const newScore = currentRoomData.players[roundWinnerRole].score + 1;
+  // HVIS FORKERT GÆT: Turen går videre til modstanderen!
+  if (!isCorrect) {
+    playWrongSound();
+    await update(ref(db, "rooms/" + roomCode), {
+      turn: oppRole,
+      wrongGuessNotice: {
+        id: myId + "_" + Date.now(),
+        guesserName: currentRoomData.players[myRole].name,
+        guessedName: guessedObj ? guessedObj.name : "?",
+        at: Date.now()
+      }
+    });
+    return;
+  }
+
+  // HVIS RIGTIGT GÆT: Du vinder runden!
+  const newScore = currentRoomData.players[myRole].score + 1;
   const totalRounds = currentRoomData.settings.totalRounds;
   const winsNeeded = totalRounds === 99 ? 999 : Math.ceil(totalRounds / 2);
   const isMatchOver = newScore >= winsNeeded || currentRoomData.round >= totalRounds;
 
   const updates = {};
-  updates[`players/${roundWinnerRole}/score`] = newScore;
+  updates[`players/${myRole}/score`] = newScore;
   updates["status"] = isMatchOver ? "match_over" : "round_over";
+  updates["wrongGuessNotice"] = null;
   updates["lastResult"] = {
     guesserName: currentRoomData.players[myRole].name,
     guessedName: guessedObj ? guessedObj.name : "?",
     actualName: actualObj ? actualObj.name : "?",
-    isCorrect,
-    winnerRole: roundWinnerRole
+    isCorrect: true,
+    winnerRole: myRole
   };
 
   await update(ref(db, "rooms/" + roomCode), updates);
@@ -638,9 +701,8 @@ function showResultModal(data) {
     ? (isMatchOver ? "🏆 DU VANDT KAMPEN!" : "🎉 DU VANDT RUNDEN!")
     : (isMatchOver ? "💀 DU TABTE KAMPEN" : "😬 DU TABTE RUNDEN");
 
-  document.getElementById("result-details").textContent = res.isCorrect
-    ? `${res.guesserName} gættede rigtigt på ${res.actualName}!`
-    : `${res.guesserName} gættede forkert på ${res.guessedName} — det rigtige svar var ${res.actualName}!`;
+  document.getElementById("result-details").textContent =
+    `${res.guesserName} gættede rigtigt på ${res.actualName}!`;
 
   document.getElementById("result-scoreboard").innerHTML = `
     <strong>${data.players.p1.name}: ${data.players.p1.score}</strong>  – 
@@ -680,6 +742,7 @@ document.getElementById("next-round-btn").addEventListener("click", async () => 
     status: "picking",
     round: currentRoomData.round + 1,
     characters: newChars,
+    wrongGuessNotice: null,
     "players/p1/secretId": null,
     "players/p1/remaining": actualCount,
     "players/p2/secretId": null,
