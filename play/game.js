@@ -1,6 +1,99 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, get, update, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
+// =========================================================================
+// 1. HER TILFØJER DU SELV PERSONER TIL HVER KATEGORI!
+//    - Læg billederne i mapperne:
+//        play/billeder/youtubere/
+//        play/billeder/musikere/
+//        play/billeder/personlig/
+//    - Skriv navn og filnavn herunder (f.eks. { name: "MrBeast", img: "mrbeast.jpg" })
+// =========================================================================
+const CATEGORY_LABELS = {
+  RANDOM: "🎲 Random (Alle)",
+  YOUTUBERE: "📺 YouTubere",
+  MUSIKERE: "🎵 Musikere",
+  PERSONLIG: "🏠 Personlig"
+};
+
+const CHARACTER_CATEGORIES = {
+  YOUTUBERE: {
+    folder: "billeder/youtubere/",
+    people: [
+      { name: "MrBeast", img: "mrbeast.jpg" },
+      { name: "PewDiePie", img: "pewdiepie.jpg" },
+      { name: "IShowSpeed", img: "ishowspeed.jpg" },
+      { name: "KSI", img: "ksi.jpg" },
+      { name: "Markiplier", img: "markiplier.jpg" },
+      { name: "Rasmus Brohave", img: "rasmusbrohave.jpg" },
+      { name: "Morten Münster", img: "mortenmunster.jpg" },
+      { name: "Niki Topgaard", img: "nikitopgaard.jpg" },
+      { name: "Jas & Mika", img: "jasmika.jpg" },
+      { name: "Guldborg", img: "guldborg.jpg" }
+    ]
+  },
+
+  MUSIKERE: {
+    folder: "billeder/musikere/",
+    people: [
+      { name: "Taylor Swift", img: "taylorswift.jpg" },
+      { name: "Drake", img: "drake.jpg" },
+      { name: "The Weeknd", img: "theweeknd.jpg" },
+      { name: "Billie Eilish", img: "billieeilish.jpg" },
+      { name: "Justin Bieber", img: "justinbieber.jpg" },
+      { name: "Ed Sheeran", img: "edsheeran.jpg" },
+      { name: "Eminem", img: "eminem.jpg" },
+      { name: "Rihanna", img: "rihanna.jpg" },
+      { name: "Tobias Rahim", img: "tobiasrahim.jpg" },
+      { name: "Gilli", img: "gilli.jpg" }
+    ]
+  },
+
+  PERSONLIG: {
+    folder: "billeder/personlig/",
+    people: [
+      { name: "Tristan", img: "tristan.jpg" },
+      { name: "Spiller 2", img: "spiller2.jpg" },
+      { name: "Spiller 3", img: "spiller3.jpg" },
+      { name: "Spiller 4", img: "spiller4.jpg" },
+      { name: "Spiller 5", img: "spiller5.jpg" },
+      { name: "Spiller 6", img: "spiller6.jpg" },
+      { name: "Spiller 7", img: "spiller7.jpg" },
+      { name: "Spiller 8", img: "spiller8.jpg" },
+      { name: "Spiller 9", img: "spiller9.jpg" },
+      { name: "Spiller 10", img: "spiller10.jpg" }
+    ]
+  }
+};
+
+// Byg samlet liste ud fra valgt kategori
+function getPoolForCategory(categoryKey) {
+  if (categoryKey && categoryKey !== "RANDOM" && CHARACTER_CATEGORIES[categoryKey]) {
+    const cat = CHARACTER_CATEGORIES[categoryKey];
+    return cat.people.map((p, idx) => ({
+      id: `${categoryKey.toLowerCase()}_${idx}`,
+      name: p.name,
+      img: cat.folder + p.img
+    }));
+  }
+
+  // RANDOM: Bland alle kategorier sammen
+  const all = [];
+  Object.entries(CHARACTER_CATEGORIES).forEach(([key, cat]) => {
+    cat.people.forEach((p, idx) => {
+      all.push({
+        id: `${key.toLowerCase()}_${idx}`,
+        name: p.name,
+        img: cat.folder + p.img
+      });
+    });
+  });
+  return all;
+}
+
+// =========================================================================
+// 2. DIN FIREBASE KONFIGURATION
+// =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCiBCZCCeU40Umq4w2yqX37Dr-Nu8dEN6Y",
   authDomain: "nfcmedia-play.firebaseapp.com",
@@ -16,234 +109,169 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // =========================================================================
-// LYDEFFEKTER
+// 3. LYDEFFEKTER (Web Audio API - Klik & Sejrslyd)
 // =========================================================================
 let soundEnabled = true;
 let audioCtx = null;
 
-function getAudioContext() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
-  return audioCtx;
+function playFlipSound(isDown) {
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(isDown ? 260 : 420, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(isDown ? 110 : 580, audioCtx.currentTime + 0.08);
+  gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.08);
 }
 
-const SFX = {
-  flipDown() {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(340, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.09);
-    gain.gain.setValueAtTime(0.22, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.09);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.09);
-  },
-  flipUp() {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(160, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(420, ctx.currentTime + 0.08);
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.08);
-  },
-  yourTurn() {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    [523.25, 659.25].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
-      gain.gain.setValueAtTime(0.16, ctx.currentTime + i * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.11);
-      osc.stop(ctx.currentTime + i * 0.11 + 0.25);
-    });
-  },
-  win() {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
-      gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.1 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.1);
-      osc.stop(ctx.currentTime + i * 0.1 + 0.35);
-    });
-  },
-  lose() {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    [320, 260, 190].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
-      gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.28);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.14);
-      osc.stop(ctx.currentTime + i * 0.14 + 0.28);
-    });
-  }
-};
+function playWinSound() {
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
 
-document.getElementById("sound-toggle-btn").addEventListener("click", (e) => {
-  soundEnabled = !soundEnabled;
-  e.target.textContent = soundEnabled ? "🔊" : "🔇";
-});
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.09);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime + i * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.09 + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + i * 0.09);
+    osc.stop(audioCtx.currentTime + i * 0.09 + 0.3);
+  });
+}
 
 // =========================================================================
-// 30 KARAKTERER MED NORMALE DANSKE NAVNE & ENSARTET STIL
+// 4. SPIL-TILSTAND & VARIABLER
 // =========================================================================
-const NAMES = [
-  "Mikkel", "Sofie", "Lucas", "Emma", "Oliver",
-  "Freja", "William", "Alma", "Noah", "Clara",
-  "Oscar", "Ida", "Malthe", "Ella", "Emil",
-  "Agnes", "Victor", "Nora", "Alfred", "Luna",
-  "Carl", "Maja", "Anton", "Laura", "Kasper",
-  "Astrid", "Mads", "Anna", "Frederik", "Mathilde"
-];
-
-const ALL_CHARACTERS = NAMES.map((name, index) => ({
-  id: index + 1,
-  name: name,
-  img: `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(name)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
-}));
-
-// State
-let currentRoom = null;
-let myRole = null;
+const myId = "p_" + Math.random().toString(36).substring(2, 9);
 let myName = "";
-let selectedSecretId = null;
+let roomCode = "";
+let myRole = ""; // "p1" (host) eller "p2" (guest)
+let currentRoomData = null;
+
 let activeCharacters = [];
-let renderedRoundKey = null;
-let roomCache = null;
-let lastKnownTurn = null;
-let lastResultRound = null;
-let lastPickRound = null;
+let selectedSecretId = null;
+let myEliminatedIds = new Set();
+let renderedRound = 0;
+let lastResultShownRound = 0;
 
-// Screens
-const hubScreen     = document.getElementById("hub-screen");
-const lobbyScreen   = document.getElementById("lobby-screen");
+// DOM-elementer
+const hubScreen = document.getElementById("hub-screen");
+const lobbyScreen = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
-const pickScreen    = document.getElementById("pick-screen");
-const gameScreen    = document.getElementById("game-screen");
-const errorMsg      = document.getElementById("lobby-error");
-const nameInput     = document.getElementById("player-name");
-const codeInput     = document.getElementById("room-code-input");
+const pickScreen = document.getElementById("pick-screen");
+const gameScreen = document.getElementById("game-screen");
+const guessModal = document.getElementById("guess-modal");
+const resultModal = document.getElementById("result-modal");
+const errorMsg = document.getElementById("lobby-error");
 
-function showOnlyScreen(screenEl) {
-  [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach(s => s.classList.add("hidden"));
-  screenEl.classList.remove("hidden");
-}
-
-// Navigation mellem spilvælger-forsiden og lobby
+// Skift mellem spil-hub og Hvem er hvem lobby
 document.getElementById("select-guesswho-btn").addEventListener("click", () => {
-  showOnlyScreen(lobbyScreen);
+  hubScreen.classList.add("hidden");
+  lobbyScreen.classList.remove("hidden");
 });
 
 document.getElementById("back-to-hub-btn").addEventListener("click", () => {
-  showOnlyScreen(hubScreen);
+  lobbyScreen.classList.add("hidden");
+  hubScreen.classList.remove("hidden");
 });
 
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get("code")) {
-  codeInput.value = urlParams.get("code").toUpperCase();
-  showOnlyScreen(lobbyScreen);
+// Fallback-billede hvis en fil ikke er lagt i mappen endnu
+function createFallbackAvatar(name) {
+  const initial = (name || "?").charAt(0).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+    <rect width="100%" height="100%" fill="#1e293b"/>
+    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f8fafc" font-family="Montserrat, sans-serif" font-size="76" font-weight="900">${initial}</text>
+  </svg>`;
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+
+function attachFallbackOnError(imgEl, personName) {
+  imgEl.onerror = () => {
+    imgEl.onerror = null;
+    imgEl.src = createFallbackAvatar(personName);
+  };
 }
 
 function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
-  for (let i = 0; i < 4; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
+  for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
   return code;
 }
 
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function showScreen(screenEl) {
+  [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach((s) => s.classList.add("hidden"));
+  screenEl.classList.remove("hidden");
+}
+
 // =========================================================================
-// 1. OPRET LOBBY
+// 5. OPRET & JOIN LOBBY
 // =========================================================================
 document.getElementById("create-btn").addEventListener("click", async () => {
-  try { getAudioContext(); } catch (e) {}
-
-  myName = nameInput.value.trim() || "Spiller 1";
+  errorMsg.textContent = "";
+  myName = document.getElementById("player-name").value.trim() || "Spiller 1";
+  const category = document.getElementById("setting-category").value;
   const charCount = Number(document.getElementById("setting-count").value);
-  const maxRounds = Number(document.getElementById("setting-rounds").value);
-  const code = generateRoomCode();
-  const startingTurn = Math.random() < 0.5 ? "p1" : "p2";
+  const totalRounds = Number(document.getElementById("setting-rounds").value);
 
-  currentRoom = code;
+  roomCode = generateRoomCode();
   myRole = "p1";
 
-  await set(ref(db, "rooms/" + code), {
+  const roomRef = ref(db, "rooms/" + roomCode);
+  await set(roomRef, {
     status: "waiting",
     round: 1,
-    turn: startingTurn,
-    settings: {
-      charCount: charCount,
-      maxRounds: maxRounds
-    },
-    p1: { name: myName, score: 0, secretId: null, remaining: charCount },
-    p2: { name: "", score: 0, secretId: null, remaining: charCount },
-    roundWinner: null,
-    reason: ""
+    turn: "p1",
+    settings: { category, charCount, totalRounds },
+    players: {
+      p1: { id: myId, name: myName, score: 0, secretId: null, remaining: charCount }
+    }
   });
 
-  document.getElementById("display-room-code").textContent = code;
-  const roundTxt = maxRounds === 99 ? "Frie runder" : `Bedst af ${maxRounds}`;
-  document.getElementById("waiting-settings-info").textContent = `${charCount} personer · ${roundTxt}`;
+  onDisconnect(ref(db, `rooms/${roomCode}/players/p1`)).remove();
 
-  showOnlyScreen(waitingScreen);
-  listenToRoom(code);
+  document.getElementById("display-room-code").textContent = roomCode;
+  const catLabel = CATEGORY_LABELS[category] || category;
+  const roundsLabel = totalRounds === 99 ? "Frie runder" : `Bedst af ${totalRounds}`;
+  document.getElementById("waiting-settings-info").textContent = `${catLabel} · ${charCount} personer · ${roundsLabel}`;
+
+  showScreen(waitingScreen);
+  listenToRoom(roomCode);
 });
 
-document.getElementById("copy-link-btn").addEventListener("click", () => {
-  navigator.clipboard.writeText(currentRoom);
-  document.getElementById("copy-feedback").textContent = `Koden ${currentRoom} er kopieret!`;
-});
-
-// =========================================================================
-// 2. JOIN LOBBY
-// =========================================================================
 document.getElementById("join-btn").addEventListener("click", async () => {
-  try { getAudioContext(); } catch (e) {}
-
   errorMsg.textContent = "";
-  myName = nameInput.value.trim() || "Spiller 2";
-  const code = codeInput.value.trim().toUpperCase();
+  myName = document.getElementById("player-name").value.trim() || "Spiller 2";
+  const inputCode = document.getElementById("room-code-input").value.trim().toUpperCase();
 
-  if (code.length !== 4) {
+  if (inputCode.length !== 4) {
     errorMsg.textContent = "Indtast en gyldig 4-tegns kode.";
     return;
   }
 
-  const roomRef = ref(db, "rooms/" + code);
+  const roomRef = ref(db, "rooms/" + inputCode);
   const snapshot = await get(roomRef);
 
   if (!snapshot.exists()) {
@@ -252,353 +280,401 @@ document.getElementById("join-btn").addEventListener("click", async () => {
   }
 
   const data = snapshot.val();
-  if (data.status !== "waiting") {
-    errorMsg.textContent = "Denne lobby er allerede i gang eller fuld.";
+  if (data.players && data.players.p2) {
+    errorMsg.textContent = "Lobbyen er allerede fuld (maks 2 spillere).";
     return;
   }
 
-  currentRoom = code;
+  roomCode = inputCode;
   myRole = "p2";
+
+  const pool = getPoolForCategory(data.settings.category || "RANDOM");
+  const actualCount = Math.min(data.settings.charCount, pool.length);
+  const pickedChars = shuffleArray(pool).slice(0, actualCount);
 
   await update(roomRef, {
     status: "picking",
-    "p2/name": myName
+    characters: pickedChars,
+    "players/p2": {
+      id: myId,
+      name: myName,
+      score: 0,
+      secretId: null,
+      remaining: actualCount
+    },
+    "players/p1/remaining": actualCount
   });
 
-  listenToRoom(code);
+  onDisconnect(ref(db, `rooms/${roomCode}/players/p2`)).remove();
+  listenToRoom(roomCode);
+});
+
+document.getElementById("copy-link-btn").addEventListener("click", () => {
+  navigator.clipboard.writeText(roomCode);
+  document.getElementById("copy-feedback").textContent = `Koden ${roomCode} er kopieret!`;
 });
 
 // =========================================================================
-// 3. LYT PÅ LOBBY STATE
+// 6. REALTIME SYNCHRONIZATION MED FIREBASE
 // =========================================================================
 function listenToRoom(code) {
-  onValue(ref(db, "rooms/" + code), async (snapshot) => {
+  const roomRef = ref(db, "rooms/" + code);
+  onValue(roomRef, (snapshot) => {
     const data = snapshot.val();
     if (!data) return;
-    roomCache = data;
+    currentRoomData = data;
 
-    const charCount = data.settings?.charCount || 20;
-    activeCharacters = ALL_CHARACTERS.slice(0, charCount);
+    if (data.characters) {
+      activeCharacters = data.characters;
+    }
 
     if (data.status === "picking") {
-      lastResultRound = null;
-      lastKnownTurn = null;
-      document.getElementById("result-modal").classList.add("hidden");
-      showOnlyScreen(pickScreen);
-      renderPickScreen(data);
+      resultModal.classList.add("hidden");
+      showScreen(pickScreen);
 
-      if (myRole === "p1" && data.p1.secretId && data.p2.secretId) {
-        await update(ref(db, "rooms/" + code), {
-          status: "playing",
-          "p1/remaining": charCount,
-          "p2/remaining": charCount
-        });
+      if (renderedRound !== data.round) {
+        renderedRound = data.round;
+        selectedSecretId = null;
+        myEliminatedIds.clear();
+        renderPickGrid(data);
+      }
+
+      const me = data.players[myRole];
+      if (me && me.secretId) {
+        document.getElementById("pick-status-text").textContent = "Valg låst! Venter på modstanderen...";
+        document.getElementById("confirm-secret-btn").disabled = true;
       }
     }
 
     if (data.status === "playing") {
-      document.getElementById("result-modal").classList.add("hidden");
-      showOnlyScreen(gameScreen);
-      renderGameBoard(data);
-      updateTurnUI(data);
-      updateLiveOpponentBoard(data);
+      resultModal.classList.add("hidden");
+      showScreen(gameScreen);
+      updateGameHUD(data);
+
+      if (document.getElementById("my-board-grid").children.length !== activeCharacters.length) {
+        renderBoards(data);
+      } else {
+        updateOpponentBoardVisuals(data);
+      }
     }
 
-    if (data.status === "round_over") {
-      showRoundResult(data);
+    if (data.status === "round_over" || data.status === "match_over") {
+      if (lastResultShownRound !== data.round) {
+        lastResultShownRound = data.round;
+        showResultModal(data);
+      }
     }
   });
 }
 
 // =========================================================================
-// TUR-SYSTEM
+// 7. VÆLG HEMMELIG PERSON (SKÆRM 3)
 // =========================================================================
-function updateTurnUI(data) {
-  const banner = document.getElementById("turn-banner");
-  const label = document.getElementById("turn-status-label");
-  const endTurnBtn = document.getElementById("end-turn-btn");
-  const oppRole = myRole === "p1" ? "p2" : "p1";
-  const isMyTurn = data.turn === myRole;
-
-  if (isMyTurn) {
-    banner.classList.remove("opp-turn");
-    banner.classList.add("my-turn");
-    label.textContent = "DIN TUR — Stil et spørgsmål og læg brikker ned";
-    endTurnBtn.classList.remove("hidden");
-
-    if (lastKnownTurn !== myRole) {
-      SFX.yourTurn();
-    }
-  } else {
-    banner.classList.remove("my-turn");
-    banner.classList.add("opp-turn");
-    label.textContent = `DET ER ${data[oppRole].name.toUpperCase()}S TUR — Svar på deres spørgsmål`;
-    endTurnBtn.classList.add("hidden");
-  }
-
-  lastKnownTurn = data.turn;
-}
-
-document.getElementById("end-turn-btn").addEventListener("click", async () => {
-  if (!roomCache || roomCache.turn !== myRole) return;
-  const nextTurn = myRole === "p1" ? "p2" : "p1";
-  SFX.flipUp();
-  await update(ref(db, "rooms/" + currentRoom), {
-    turn: nextTurn
-  });
-});
-
-// =========================================================================
-// VÆLG HEMMELIG PERSON
-// =========================================================================
-function renderPickScreen(data) {
+function renderPickGrid(data) {
   document.getElementById("pick-round-badge").textContent = `RUNDE ${data.round}`;
-  const mySecret = data[myRole].secretId;
-  const oppRole = myRole === "p1" ? "p2" : "p1";
-  const oppSecret = data[oppRole].secretId;
-
-  const statusText = document.getElementById("pick-status-text");
+  const grid = document.getElementById("pick-grid");
+  grid.innerHTML = "";
   const confirmBtn = document.getElementById("confirm-secret-btn");
-
-  if (mySecret && !oppSecret) {
-    statusText.textContent = `Du har låst dit valg! Venter på ${data[oppRole].name}...`;
-    confirmBtn.disabled = true;
-  } else if (!mySecret && oppSecret) {
-    statusText.textContent = `${data[oppRole].name} er klar! Vælg din person og lås.`;
-  } else if (!mySecret) {
-    statusText.textContent = selectedSecretId ? "Klar til at låse dit valg!" : "Vælg en person på listen ovenfor...";
-    confirmBtn.disabled = !selectedSecretId;
-  }
-
-  if (lastPickRound === data.round) return;
-  lastPickRound = data.round;
-  selectedSecretId = null;
   confirmBtn.disabled = true;
 
-  const pickGrid = document.getElementById("pick-grid");
-  pickGrid.innerHTML = "";
+  activeCharacters.forEach((person) => {
+    const card = document.createElement("div");
+    card.className = "pick-card";
+    card.innerHTML = `
+      <img src="${person.img}" alt="${person.name}">
+      <span>${person.name}</span>
+    `;
+    attachFallbackOnError(card.querySelector("img"), person.name);
 
-  activeCharacters.forEach(char => {
-    const item = document.createElement("div");
-    item.className = "pick-item";
-    item.dataset.id = char.id;
-    item.innerHTML = `<img src="${char.img}" alt="${char.name}"><span>${char.name}</span>`;
-    item.addEventListener("click", () => {
-      if (roomCache[myRole].secretId) return;
-      SFX.flipUp();
-      document.querySelectorAll(".pick-item").forEach(el => el.classList.remove("selected"));
-      item.classList.add("selected");
-      selectedSecretId = char.id;
+    card.addEventListener("click", () => {
+      if (currentRoomData.players[myRole].secretId) return;
+      document.querySelectorAll(".pick-card").forEach((c) => c.classList.remove("selected"));
+      card.classList.add("selected");
+      selectedSecretId = person.id;
+      document.getElementById("pick-status-text").textContent = `Valgt: ${person.name}`;
       confirmBtn.disabled = false;
-      statusText.textContent = `Valgt: ${char.name}`;
+      playFlipSound(false);
     });
-    pickGrid.appendChild(item);
+    grid.appendChild(card);
   });
 }
 
 document.getElementById("random-pick-btn").addEventListener("click", () => {
-  if (roomCache[myRole].secretId) return;
-  const randomChar = activeCharacters[Math.floor(Math.random() * activeCharacters.length)];
-  const el = document.querySelector(`.pick-item[data-id="${randomChar.id}"]`);
-  if (el) el.click();
+  if (currentRoomData.players[myRole].secretId) return;
+  const cards = document.querySelectorAll(".pick-card");
+  const randIdx = Math.floor(Math.random() * cards.length);
+  cards[randIdx].click();
 });
 
 document.getElementById("confirm-secret-btn").addEventListener("click", async () => {
   if (!selectedSecretId) return;
-  SFX.flipDown();
-  document.getElementById("confirm-secret-btn").disabled = true;
-  await update(ref(db, "rooms/" + currentRoom + "/" + myRole), {
-    secretId: selectedSecretId
-  });
+  playFlipSound(true);
+
+  const updates = {};
+  updates[`players/${myRole}/secretId`] = selectedSecretId;
+  await update(ref(db, "rooms/" + roomCode), updates);
+
+  const snap = await get(ref(db, "rooms/" + roomCode));
+  const d = snap.val();
+  if (d.players.p1.secretId && d.players.p2.secretId) {
+    const starter = d.round % 2 === 1 ? "p1" : "p2";
+    await update(ref(db, "rooms/" + roomCode), {
+      status: "playing",
+      turn: starter
+    });
+  }
 });
 
 // =========================================================================
-// SPILLEBRÆT LOGIK
+// 8. DET FYSISKE SPILLEBRÆT & TUR-SYSTEM (SKÆRM 4)
 // =========================================================================
-function renderGameBoard(data) {
-  const roundKey = `${data.round}-${data.p1.secretId}-${data.p2.secretId}`;
-  if (renderedRoundKey === roundKey) return;
-  renderedRoundKey = roundKey;
-
-  document.getElementById("hud-p1-name").textContent = data.p1.name;
-  document.getElementById("hud-p1-score").textContent = data.p1.score;
-  document.getElementById("hud-p2-name").textContent = data.p2.name;
-  document.getElementById("hud-p2-score").textContent = data.p2.score;
-  document.getElementById("hud-round-label").textContent = `RUNDE ${data.round}`;
-  document.getElementById("hud-room-code").textContent = currentRoom;
-
-  const mySecretId = data[myRole].secretId;
-  const myChar = activeCharacters.find(c => c.id === mySecretId);
-  document.getElementById("my-secret-img").src = myChar.img;
-  document.getElementById("my-secret-name").textContent = myChar.name;
-
-  const oppGrid = document.getElementById("opponent-board-grid");
-  oppGrid.innerHTML = "";
-  activeCharacters.forEach(() => {
-    const flap = document.createElement("div");
-    flap.className = "opp-flap";
-    oppGrid.appendChild(flap);
-  });
-
-  const myGrid = document.getElementById("my-board-grid");
-  const guessSelect = document.getElementById("guess-select");
-  myGrid.innerHTML = "";
-  guessSelect.innerHTML = "";
-
-  activeCharacters.forEach(char => {
-    const flap = document.createElement("div");
-    flap.className = "my-flap";
-    flap.innerHTML = `
-      <div class="flap-inner">
-        <img src="${char.img}" alt="${char.name}">
-        <div class="flap-name-badge">${char.name}</div>
-      </div>
-    `;
-    flap.addEventListener("click", () => {
-      const isNowFlipped = flap.classList.toggle("flipped");
-      if (isNowFlipped) {
-        SFX.flipDown();
-      } else {
-        SFX.flipUp();
-      }
-      syncMyRemainingCount();
-    });
-    myGrid.appendChild(flap);
-
-    const opt = document.createElement("option");
-    opt.value = char.id;
-    opt.textContent = char.name;
-    guessSelect.appendChild(opt);
-  });
-}
-
-function syncMyRemainingCount() {
-  const total = activeCharacters.length;
-  const flipped = document.querySelectorAll("#my-board-grid .my-flap.flipped").length;
-  const remaining = total - flipped;
-  update(ref(db, "rooms/" + currentRoom + "/" + myRole), {
-    remaining: remaining
-  });
-}
-
-function updateLiveOpponentBoard(data) {
+function updateGameHUD(data) {
+  const p1 = data.players.p1;
+  const p2 = data.players.p2;
   const oppRole = myRole === "p1" ? "p2" : "p1";
-  const total = activeCharacters.length;
-  const oppRemaining = data[oppRole].remaining ?? total;
-  const oppFlippedCount = Math.max(0, total - oppRemaining);
+  const opp = data.players[oppRole];
+
+  document.getElementById("hud-p1-name").textContent = p1.name;
+  document.getElementById("hud-p1-score").textContent = p1.score;
+  document.getElementById("hud-p2-name").textContent = p2.name;
+  document.getElementById("hud-p2-score").textContent = p2.score;
+
+  const totalR = data.settings.totalRounds;
+  document.getElementById("hud-round-label").textContent =
+    totalR === 99 ? `RUNDE ${data.round}` : `RUNDE ${data.round} AF ${totalR}`;
+  document.getElementById("hud-room-code").textContent = roomCode;
 
   document.getElementById("opponent-remaining-badge").textContent =
-    `${data[oppRole].name}s bræt: ${oppRemaining} tilbage`;
+    `${opp.name} har ${opp.remaining} brikker tilbage`;
 
-  const oppFlaps = document.querySelectorAll("#opponent-board-grid .opp-flap");
-  oppFlaps.forEach((el, idx) => {
-    if (idx < oppFlippedCount) {
-      el.classList.add("down");
-    } else {
-      el.classList.remove("down");
-    }
-  });
+  const banner = document.getElementById("turn-banner");
+  const statusLabel = document.getElementById("turn-status-label");
+  const endTurnBtn = document.getElementById("end-turn-btn");
+
+  if (data.turn === myRole) {
+    banner.className = "turn-banner my-turn";
+    statusLabel.textContent = "DIN TUR — Stil et spørgsmål og læg brikker ned";
+    endTurnBtn.classList.remove("hidden");
+  } else {
+    banner.className = "turn-banner opp-turn";
+    statusLabel.textContent = `MODSTANDERENS TUR — ${opp.name} stiller spørgsmål...`;
+    endTurnBtn.classList.add("hidden");
+  }
+
+  const mySecretObj = activeCharacters.find((c) => c.id === data.players[myRole].secretId);
+  if (mySecretObj) {
+    const secretImgEl = document.getElementById("my-secret-img");
+    secretImgEl.src = mySecretObj.img;
+    attachFallbackOnError(secretImgEl, mySecretObj.name);
+    document.getElementById("my-secret-name").textContent = mySecretObj.name;
+  }
 }
 
-document.getElementById("reset-flaps-btn").addEventListener("click", () => {
-  SFX.flipUp();
-  document.querySelectorAll("#my-board-grid .my-flap").forEach(el => el.classList.remove("flipped"));
-  syncMyRemainingCount();
+function renderBoards(data) {
+  const count = activeCharacters.length;
+  const cols = count <= 10 ? 5 : count <= 20 ? 5 : 6;
+
+  const myGrid = document.getElementById("my-board-grid");
+  const oppGrid = document.getElementById("opponent-board-grid");
+
+  myGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  oppGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+  myGrid.innerHTML = "";
+  oppGrid.innerHTML = "";
+
+  activeCharacters.forEach((person) => {
+    const flap = document.createElement("div");
+    flap.className = "flap-tile";
+    if (myEliminatedIds.has(person.id)) flap.classList.add("flipped-down");
+
+    flap.innerHTML = `
+      <div class="flap-card-face">
+        <img src="${person.img}" alt="${person.name}">
+        <div class="flap-name">${person.name}</div>
+      </div>
+    `;
+    attachFallbackOnError(flap.querySelector("img"), person.name);
+
+    flap.addEventListener("click", async () => {
+      const isNowDown = flap.classList.toggle("flipped-down");
+      playFlipSound(isNowDown);
+
+      if (isNowDown) {
+        myEliminatedIds.add(person.id);
+      } else {
+        myEliminatedIds.delete(person.id);
+      }
+
+      const remainingCount = activeCharacters.length - myEliminatedIds.size;
+      await update(ref(db, `rooms/${roomCode}/players/${myRole}`), {
+        remaining: remainingCount
+      });
+    });
+
+    myGrid.appendChild(flap);
+
+    const oppMini = document.createElement("div");
+    oppMini.className = "opp-mini-flap";
+    oppGrid.appendChild(oppMini);
+  });
+
+  updateOpponentBoardVisuals(data);
+}
+
+function updateOpponentBoardVisuals(data) {
+  const oppRole = myRole === "p1" ? "p2" : "p1";
+  const oppRemaining = data.players[oppRole].remaining;
+  const total = activeCharacters.length;
+  const oppDownCount = Math.max(0, total - oppRemaining);
+
+  const oppFlaps = document.getElementById("opponent-board-grid").children;
+  for (let i = 0; i < oppFlaps.length; i++) {
+    if (i < oppDownCount) {
+      oppFlaps[i].classList.add("down");
+    } else {
+      oppFlaps[i].classList.remove("down");
+    }
+  }
+}
+
+document.getElementById("end-turn-btn").addEventListener("click", async () => {
+  if (currentRoomData.turn !== myRole) return;
+  const nextTurn = myRole === "p1" ? "p2" : "p1";
+  playFlipSound(false);
+  await update(ref(db, "rooms/" + roomCode), { turn: nextTurn });
+});
+
+document.getElementById("reset-flaps-btn").addEventListener("click", async () => {
+  myEliminatedIds.clear();
+  document.querySelectorAll("#my-board-grid .flap-tile").forEach((f) => f.classList.remove("flipped-down"));
+  playFlipSound(false);
+  await update(ref(db, `rooms/${roomCode}/players/${myRole}`), {
+    remaining: activeCharacters.length
+  });
+});
+
+document.getElementById("sound-toggle-btn").addEventListener("click", (e) => {
+  soundEnabled = !soundEnabled;
+  e.target.textContent = soundEnabled ? "🔊" : "🔇";
 });
 
 // =========================================================================
-// GÆT MODSTANDEREN & RUNDESYSTEM
+// 9. GÆT MODSTANDER & RUNDE-AFSLUTNING
 // =========================================================================
-const guessModal = document.getElementById("guess-modal");
 document.getElementById("open-guess-btn").addEventListener("click", () => {
-  SFX.flipUp();
+  const select = document.getElementById("guess-select");
+  select.innerHTML = "";
+  activeCharacters.forEach((p) => {
+    if (!myEliminatedIds.has(p.id)) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.name;
+      select.appendChild(opt);
+    }
+  });
+  if (select.options.length === 0) {
+    activeCharacters.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.name;
+      select.appendChild(opt);
+    });
+  }
   guessModal.classList.remove("hidden");
 });
+
 document.getElementById("cancel-guess-btn").addEventListener("click", () => {
   guessModal.classList.add("hidden");
 });
 
 document.getElementById("confirm-guess-btn").addEventListener("click", async () => {
+  const guessedId = document.getElementById("guess-select").value;
   guessModal.classList.add("hidden");
-  const guessedId = Number(document.getElementById("guess-select").value);
+
   const oppRole = myRole === "p1" ? "p2" : "p1";
-  const actualOppSecretId = roomCache[oppRole].secretId;
+  const actualSecretId = currentRoomData.players[oppRole].secretId;
+  const guessedObj = activeCharacters.find((c) => c.id === guessedId);
+  const actualObj = activeCharacters.find((c) => c.id === actualSecretId);
 
-  const isCorrect = guessedId === actualOppSecretId;
-  const winnerRole = isCorrect ? myRole : oppRole;
-  const guessedChar = activeCharacters.find(c => c.id === guessedId);
-  const actualChar = activeCharacters.find(c => c.id === actualOppSecretId);
+  const isCorrect = guessedId === actualSecretId;
+  const roundWinnerRole = isCorrect ? myRole : oppRole;
 
-  const newScore = (roomCache[winnerRole].score || 0) + 1;
-  const reason = isCorrect
-    ? `${roomCache[myRole].name} gættede rigtigt på ${actualChar.name}!`
-    : `${roomCache[myRole].name} gættede forkert på ${guessedChar.name} (det var ${actualChar.name}).`;
+  const newScore = currentRoomData.players[roundWinnerRole].score + 1;
+  const totalRounds = currentRoomData.settings.totalRounds;
+  const winsNeeded = totalRounds === 99 ? 999 : Math.ceil(totalRounds / 2);
+  const isMatchOver = newScore >= winsNeeded || currentRoomData.round >= totalRounds;
 
-  await update(ref(db, "rooms/" + currentRoom), {
-    status: "round_over",
-    roundWinner: winnerRole,
-    reason: reason,
-    [`${winnerRole}/score`]: newScore
-  });
+  const updates = {};
+  updates[`players/${roundWinnerRole}/score`] = newScore;
+  updates["status"] = isMatchOver ? "match_over" : "round_over";
+  updates["lastResult"] = {
+    guesserName: currentRoomData.players[myRole].name,
+    guessedName: guessedObj ? guessedObj.name : "?",
+    actualName: actualObj ? actualObj.name : "?",
+    isCorrect,
+    winnerRole: roundWinnerRole
+  };
+
+  await update(ref(db, "rooms/" + roomCode), updates);
 });
 
-function showRoundResult(data) {
-  const modal = document.getElementById("result-modal");
-  const iWonRound = data.roundWinner === myRole;
-  const maxRounds = data.settings?.maxRounds || 3;
-  const winsNeeded = maxRounds === 99 ? 999 : Math.ceil(maxRounds / 2);
+function showResultModal(data) {
+  playWinSound();
+  const res = data.lastResult;
+  const iWon = res.winnerRole === myRole;
+  const isMatchOver = data.status === "match_over";
 
-  if (lastResultRound !== data.round) {
-    lastResultRound = data.round;
-    if (iWonRound) SFX.win();
-    else SFX.lose();
-  }
+  document.getElementById("result-subtitle").textContent = isMatchOver ? "KAMPEN ER AFGJORT!" : `RUNDE ${data.round} SLUT`;
+  document.getElementById("result-title").textContent = iWon
+    ? (isMatchOver ? "🏆 DU VANDT KAMPEN!" : "🎉 DU VANDT RUNDEN!")
+    : (isMatchOver ? "💀 DU TABTE KAMPEN" : "😬 DU TABTE RUNDEN");
 
-  const p1Wins = data.p1.score || 0;
-  const p2Wins = data.p2.score || 0;
-  const matchOver = p1Wins >= winsNeeded || p2Wins >= winsNeeded;
+  document.getElementById("result-details").textContent = res.isCorrect
+    ? `${res.guesserName} gættede rigtigt på ${res.actualName}!`
+    : `${res.guesserName} gættede forkert på ${res.guessedName} — det rigtige svar var ${res.actualName}!`;
 
-  document.getElementById("result-scoreboard").textContent =
-    `${data.p1.name}: ${p1Wins}  —  ${data.p2.name}: ${p2Wins}`;
-  document.getElementById("result-details").textContent = data.reason;
+  document.getElementById("result-scoreboard").innerHTML = `
+    <strong>${data.players.p1.name}: ${data.players.p1.score}</strong>  – 
+    <strong>${data.players.p2.name}: ${data.players.p2.score}</strong>
+  `;
 
   const nextControls = document.getElementById("next-round-controls");
+  const nextBtn = document.getElementById("next-round-btn");
+  const waitMsg = document.getElementById("waiting-host-next-msg");
   const backBtn = document.getElementById("back-to-lobby-btn");
 
-  if (matchOver) {
-    const iWonMatch = (myRole === "p1" && p1Wins >= winsNeeded) || (myRole === "p2" && p2Wins >= winsNeeded);
-    document.getElementById("result-subtitle").textContent = "KAMPEN ER AFGJORT";
-    document.getElementById("result-title").textContent = iWonMatch ? "DU VANDT KAMPEN! 🏆" : "DU TABTE KAMPEN! 💀";
+  if (isMatchOver) {
     nextControls.classList.add("hidden");
     backBtn.classList.remove("hidden");
   } else {
-    document.getElementById("result-subtitle").textContent = `RUNDE ${data.round} SLUT`;
-    document.getElementById("result-title").textContent = iWonRound ? "DU VANDT RUNDEN! 🎉" : "DU TABTE RUNDEN!";
     nextControls.classList.remove("hidden");
     backBtn.classList.add("hidden");
-
     if (myRole === "p1") {
-      document.getElementById("next-round-btn").classList.remove("hidden");
-      document.getElementById("waiting-host-next-msg").classList.add("hidden");
+      nextBtn.classList.remove("hidden");
+      waitMsg.classList.add("hidden");
     } else {
-      document.getElementById("next-round-btn").classList.add("hidden");
-      document.getElementById("waiting-host-next-msg").classList.remove("hidden");
+      nextBtn.classList.add("hidden");
+      waitMsg.classList.remove("hidden");
     }
   }
 
-  modal.classList.remove("hidden");
+  resultModal.classList.remove("hidden");
 }
 
 document.getElementById("next-round-btn").addEventListener("click", async () => {
-  const nextRound = (roomCache.round || 1) + 1;
-  const nextStartingTurn = roomCache.turn === "p1" ? "p2" : "p1";
-  await update(ref(db, "rooms/" + currentRoom), {
+  if (myRole !== "p1") return;
+  const pool = getPoolForCategory(currentRoomData.settings.category || "RANDOM");
+  const actualCount = Math.min(currentRoomData.settings.charCount, pool.length);
+  const newChars = shuffleArray(pool).slice(0, actualCount);
+
+  await update(ref(db, "rooms/" + roomCode), {
     status: "picking",
-    round: nextRound,
-    turn: nextStartingTurn,
-    roundWinner: null,
-    reason: "",
-    "p1/secretId": null,
-    "p2/secretId": null
+    round: currentRoomData.round + 1,
+    characters: newChars,
+    "players/p1/secretId": null,
+    "players/p1/remaining": actualCount,
+    "players/p2/secretId": null,
+    "players/p2/remaining": actualCount
   });
 });
