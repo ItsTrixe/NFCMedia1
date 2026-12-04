@@ -193,13 +193,14 @@ function playWinSound() {
 }
 
 // =========================================================================
-// 4. SPIL-TILSTAND & VARIABLER
+// 4. SPIL-TILSTAND, BROWSER-HISTORIK & FORLAD SPIL
 // =========================================================================
 const myId = "p_" + Math.random().toString(36).substring(2, 9);
 let myName = "";
 let roomCode = "";
 let myRole = "";
 let currentRoomData = null;
+let isLeavingVoluntarily = false;
 
 let activeCharacters = [];
 let selectedSecretId = null;
@@ -217,20 +218,73 @@ const guessModal = document.getElementById("guess-modal");
 const resultModal = document.getElementById("result-modal");
 const errorMsg = document.getElementById("lobby-error");
 
+function showScreen(screenEl) {
+  [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach((s) => s.classList.add("hidden"));
+  screenEl.classList.remove("hidden");
+  document.body.classList.toggle("in-match", screenEl === gameScreen);
+}
+
+// Navigation mellem Vælg spil og Hvem er hvem + Browser Tilbage-knap fix
+function openGuessWhoLobby(pushHash = true) {
+  if (pushHash && location.hash !== "#hvem-er-hvem") {
+    history.pushState({ view: "hvem-er-hvem" }, "", "#hvem-er-hvem");
+  }
+  showScreen(lobbyScreen);
+}
+
+function goToGamesHub() {
+  if (location.hash === "#hvem-er-hvem") {
+    history.back();
+  } else {
+    showScreen(hubScreen);
+  }
+}
+
+window.addEventListener("popstate", () => {
+  if (roomCode && currentRoomData && currentRoomData.status !== "abandoned") {
+    leaveMatchAndNotify();
+    return;
+  }
+  if (location.hash === "#hvem-er-hvem") {
+    showScreen(lobbyScreen);
+  } else {
+    showScreen(hubScreen);
+  }
+});
+
+if (location.hash === "#hvem-er-hvem") {
+  showScreen(lobbyScreen);
+}
+
 document.getElementById("select-guesswho-btn").addEventListener("click", () => {
-  hubScreen.classList.add("hidden");
-  lobbyScreen.classList.remove("hidden");
+  openGuessWhoLobby(true);
 });
 
 document.getElementById("back-to-hub-btn").addEventListener("click", () => {
-  lobbyScreen.classList.add("hidden");
-  hubScreen.classList.remove("hidden");
+  goToGamesHub();
 });
 
-document.getElementById("leave-game-btn").addEventListener("click", () => {
-  if (confirm("Vil du forlade spillet og gå tilbage til menuen?")) {
-    location.href = "index.html";
+async function leaveMatchAndNotify() {
+  isLeavingVoluntarily = true;
+  if (roomCode) {
+    try {
+      await update(ref(db, "rooms/" + roomCode), {
+        status: "abandoned",
+        leftByName: myName || "Din modstander"
+      });
+    } catch (e) {}
   }
+  location.href = "index.html";
+}
+
+document.getElementById("leave-game-btn").addEventListener("click", () => {
+  leaveMatchAndNotify();
+});
+
+// Gør også Forlad/Annuller-knapperne i venterum, vælg-person og resultat-modal synkroniserede
+document.querySelectorAll("#waiting-screen .btn-ghost, #pick-screen .btn-ghost, #result-modal .btn-ghost").forEach((btn) => {
+  btn.removeAttribute("onclick");
+  btn.addEventListener("click", () => leaveMatchAndNotify());
 });
 
 function createFallbackAvatar(name) {
@@ -265,12 +319,6 @@ function shuffleArray(arr) {
   return copy;
 }
 
-function showScreen(screenEl) {
-  [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach((s) => s.classList.add("hidden"));
-  screenEl.classList.remove("hidden");
-  document.body.classList.toggle("in-match", screenEl === gameScreen);
-}
-
 // =========================================================================
 // 5. OPRET & JOIN LOBBY (FRIE RUNDER)
 // =========================================================================
@@ -294,7 +342,10 @@ document.getElementById("create-btn").addEventListener("click", async () => {
     }
   });
 
-  onDisconnect(ref(db, `rooms/${roomCode}/players/p1`)).remove();
+  onDisconnect(ref(db, "rooms/" + roomCode)).update({
+    status: "abandoned",
+    leftByName: myName
+  });
 
   document.getElementById("display-room-code").textContent = roomCode;
   const catLabel = CATEGORY_LABELS[category] || category;
@@ -323,6 +374,10 @@ document.getElementById("join-btn").addEventListener("click", async () => {
   }
 
   const data = snapshot.val();
+  if (data.status === "abandoned") {
+    errorMsg.textContent = "Denne lobby er lukket.";
+    return;
+  }
   if (data.players && data.players.p2) {
     errorMsg.textContent = "Lobbyen er allerede fuld (maks 2 spillere).";
     return;
@@ -350,7 +405,11 @@ document.getElementById("join-btn").addEventListener("click", async () => {
     "players/p1/eliminatedIds": []
   });
 
-  onDisconnect(ref(db, `rooms/${roomCode}/players/p2`)).remove();
+  onDisconnect(ref(db, "rooms/" + roomCode)).update({
+    status: "abandoned",
+    leftByName: myName
+  });
+
   listenToRoom(roomCode);
 });
 
@@ -368,6 +427,15 @@ function listenToRoom(code) {
     const data = snapshot.val();
     if (!data) return;
     currentRoomData = data;
+
+    // Hvis modstanderen forlader spillet eller lukker fanen -> smid også den anden spiller tilbage til menuen!
+    if (data.status === "abandoned") {
+      if (!isLeavingVoluntarily) {
+        alert(`${data.leftByName || "Din modstander"} forlod spillet.`);
+        location.href = "index.html";
+      }
+      return;
+    }
 
     if (data.characters) {
       activeCharacters = data.characters;
@@ -462,7 +530,7 @@ document.getElementById("confirm-secret-btn").addEventListener("click", async ()
 
   const snap = await get(ref(db, "rooms/" + roomCode));
   const d = snap.val();
-  if (d.players.p1.secretId && d.players.p2.secretId) {
+  if (d && d.players.p1.secretId && d.players.p2.secretId) {
     const starter = d.round % 2 === 1 ? "p1" : "p2";
     await update(ref(db, "rooms/" + roomCode), {
       status: "playing",
@@ -536,12 +604,13 @@ function updateGameHUD(data) {
 
 function renderBoards(data) {
   const count = activeCharacters.length;
-  const cols = count <= 10 ? 5 : count <= 21 ? 7 : 10;
+  // 5 kolonner ved 10 brikker (5x2), 10 kolonner ved 20 brikker (10x2) og 30 brikker (10x3) -> alle får samme høje portrætformat!
+  const cols = count <= 10 ? 5 : 10;
 
   const myGrid = document.getElementById("my-board-grid");
   const oppGrid = document.getElementById("opponent-board-grid");
 
-  myGrid.className = "flaps-grid my-flaps " + (count <= 10 ? "count-10" : count <= 21 ? "count-20" : "count-30");
+  myGrid.className = "flaps-grid my-flaps " + (count <= 10 ? "count-10" : count <= 20 ? "count-20" : "count-30");
   myGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
   oppGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
