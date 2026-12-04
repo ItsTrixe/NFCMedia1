@@ -25,18 +25,17 @@
     </div>
   </header>
 
-  <!-- SKÆRM 1: NY CONSOLE-STYLE STARTMENU -->
   <main id="lobby-screen" class="game-home-wrapper">
     <div class="game-switcher-wrap">
       <div class="game-switcher-pill">
         <a href="../index.html" class="switcher-tab">Hvem er hvem?</a>
         <button type="button" class="switcher-tab active">Arena Shooter</button>
         <a href="../hide/index.html" class="switcher-tab">Shadow Crowd</a>
+        <a href="../reflex/index.html" class="switcher-tab">Reflex 1v1</a>
       </div>
     </div>
 
     <div class="game-home-grid">
-      <!-- VENSTRE SIDE: TITEL + 3D ARENA PREVIEW -->
       <div class="game-hero-left">
         <h1 class="hero-game-title">Arena<br>Shooter</h1>
 
@@ -65,7 +64,6 @@
         </div>
       </div>
 
-      <!-- HØJRE SIDE: NAVN, OPRET & JOIN -->
       <div class="game-hero-right">
         <div class="field-block">
           <label for="player-name" class="game-label">Dit navn</label>
@@ -113,7 +111,6 @@
     </div>
   </main>
 
-  <!-- SKÆRM 2: VENTERUM -->
   <section id="waiting-screen" class="center-panel hidden">
     <div class="game-glass-box" style="text-align:center;">
       <div class="lobby-top-bar">
@@ -140,11 +137,9 @@
     </div>
   </section>
 
-  <!-- SKÆRM 3: 3D SPILVERDEN + HUD (100% BEVARET TIL DIN ORIGINALE shooter.js) -->
   <div id="game-container" class="hidden">
     <canvas id="arena-canvas"></canvas>
 
-    <!-- SIGTEKORN & HITMARKER -->
     <div id="crosshair">
       <div class="ch-line ch-top"></div>
       <div class="ch-line ch-bottom"></div>
@@ -156,7 +151,6 @@
 
     <div id="damage-flash"></div>
 
-    <!-- TOP SCOREBOARD HUD -->
     <div class="arena-hud-top">
       <div id="hud-leaderboard" class="leaderboard-strip"></div>
       <div class="hud-mid">
@@ -166,7 +160,6 @@
 
     <div id="kill-banner" class="kill-banner hidden"></div>
 
-    <!-- BUND HUD -->
     <div class="arena-hud-bottom">
       <div class="hp-box">
         <span class="hp-label">HP</span>
@@ -184,7 +177,6 @@
       <div class="controls-hint">WASD: Løb · SPACE: Hop · HOLD KLIK: Skyd · ESC: Pause / Menu</div>
     </div>
 
-    <!-- PAUSE / START OVERLAY -->
     <div id="pointer-lock-overlay" class="lock-overlay">
       <div class="lock-box">
         <h2 id="lock-overlay-title">KLAR TIL KAMP</h2>
@@ -196,14 +188,12 @@
       </div>
     </div>
 
-    <!-- KAMP SLUT MODAL MED MAP-VÆLGER TIL NÆSTE RUNDE -->
     <div id="gameover-modal" class="lock-overlay hidden">
       <div class="lock-box gameover-box" style="text-align:center;">
         <p class="game-label" style="text-align:center;">KAMPEN ER AFGJORT</p>
         <h2 id="gameover-title" style="font-size:30px; margin:6px 0;">DU VANDT! 🏆</h2>
         <div id="gameover-score" class="final-standings"></div>
 
-        <!-- HOST KAN VÆLGE NÆSTE MAP DIREKTE -->
         <div id="next-map-host-section" class="next-map-section hidden">
           <p class="next-map-label">VÆLG NÆSTE MAP FOR AT SPILLE VIDERE:</p>
           <div class="next-map-grid">
