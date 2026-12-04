@@ -25,7 +25,6 @@
     </div>
   </header>
 
-  <!-- SKÆRM 1: STARTMENU -->
   <main id="lobby-screen" class="game-home-wrapper">
     <div class="game-switcher-wrap">
       <div class="game-switcher-pill">
@@ -39,7 +38,6 @@
     <div class="game-home-grid">
       <div class="game-hero-left">
         <h1 class="hero-game-title">Reflex<br>Duel 1v1</h1>
-
         <div class="reflex-preview-box">
           <div class="preview-modes-grid">
             <div class="mode-mini-card">
@@ -98,8 +96,7 @@
           </div>
         </div>
 
-        <button type="button" id="create-btn" onclick="window.opretDuel()" class="btn-game-yellow">Opret 1v1 duel</button>
-
+        <button type="button" id="create-btn" onclick="window.opretDuel && window.opretDuel()" class="btn-game-yellow">Opret 1v1 duel</button>
         <p id="lobby-error" class="game-error"></p>
 
         <hr class="game-divider" />
@@ -107,13 +104,12 @@
         <h2 class="game-section-heading">Har du en kode?</h2>
         <div class="game-join-row">
           <input type="text" id="room-code-input" class="game-code-input" placeholder="KODE" maxlength="4" autocomplete="off" />
-          <button type="button" id="join-btn" onclick="window.deltagDuel()" class="btn-game-white">Deltag</button>
+          <button type="button" id="join-btn" onclick="window.deltagDuel && window.deltagDuel()" class="btn-game-white">Deltag</button>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- SKÆRM 2: VENTERUM -->
   <section id="waiting-screen" class="center-panel hidden">
     <div class="game-glass-box" style="text-align:center;">
       <div class="lobby-top-bar">
@@ -158,7 +154,6 @@
     </div>
   </section>
 
-  <!-- SKÆRM 3: 1V1 REAKTIONS-ARENA -->
   <section id="game-screen" class="reflex-arena-wrapper hidden">
     <div class="duel-scoreboard">
       <div class="player-score-card me-card">
@@ -189,9 +184,7 @@
         <p id="pad-subtitle" class="pad-subtitle">Tryk så snart farven skifter!</p>
       </div>
 
-      <button type="button" id="snap-target-btn" class="snap-target hidden" aria-label="Skydeskive">
-        🎯
-      </button>
+      <button type="button" id="snap-target-btn" class="snap-target hidden" aria-label="Skydeskive">🎯</button>
 
       <div id="key-buttons-wrap" class="key-buttons-wrap hidden">
         <button type="button" class="reflex-key-btn" data-key="A">A</button>
@@ -223,10 +216,7 @@
           </div>
         </div>
 
-        <p id="rematch-guest-msg" class="game-sub-info hidden" style="margin-top:14px;">
-          Venter på at hosten starter en ny duel...
-        </p>
-
+        <p id="rematch-guest-msg" class="game-sub-info hidden" style="margin-top:14px;">Venter på at hosten starter en ny duel...</p>
         <button type="button" onclick="location.href='index.html'" class="btn-game-white" style="margin-top:16px; width:100%;">← TILBAGE TIL MENU</button>
       </div>
     </div>
@@ -244,232 +234,104 @@
         });
       }
 
-      // Bruger din rigtige nfcmedia-play database + rooms/ sti via direkte REST API
       var DB_BASE = "https://nfcmedia-play-default-rtdb.europe-west1.firebasedatabase.app/rooms";
-
-      function dbGet(path) {
-        return fetch(DB_BASE + "/" + path + ".json").then(function (res) {
-          if (!res.ok) throw new Error("Læsefejl (" + res.status + ")");
-          return res.json();
-        });
-      }
-
-      function dbSet(path, data) {
-        return fetch(DB_BASE + "/" + path + ".json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data)
-        }).then(function (res) {
-          if (!res.ok) {
-            return res.text().then(function (txt) {
-              throw new Error("Skrivefejl (" + res.status + "): " + txt);
-            });
-          }
-          return res.json();
-        });
-      }
-
-      function dbPatch(path, data) {
-        return fetch(DB_BASE + "/" + path + ".json", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data)
-        }).then(function (res) {
-          if (!res.ok) throw new Error("Opdateringsfejl (" + res.status + ")");
-          return res.json();
-        });
-      }
-
-      var MODE_NAMES = {
-        MIX: "🎲 Mix (Alle 4)",
-        CLASSIC: "⚡ Klassisk Grøn",
-        TARGET: "🎯 Target Snap",
-        KEY: "🔢 Hurtig Tast",
-        FAKEOUT: "🛑 Fake-Out Fælde"
-      };
-
+      var MODE_NAMES = { MIX: "🎲 Mix (Alle 4)", CLASSIC: "⚡ Klassisk Grøn", TARGET: "🎯 Target Snap", KEY: "🔢 Hurtig Tast", FAKEOUT: "🛑 Fake-Out Fælde" };
       var VALID_KEYS = ["A", "S", "D", "W"];
 
-      var myRole = null;
-      var myName = "";
-      var roomCode = null;
-      var roomData = null;
-      var pollInterval = null;
+      var myRole = null, myName = "", roomCode = null, roomData = null, pollInterval = null;
+      var currentRoundNum = 0, roundTimers = [], signalStartPerf = 0, roundPhase = "IDLE";
+      var activeDiscipline = "CLASSIC", targetKeyLetter = "A", hasSubmittedThisRound = false, isEvaluatingRound = false;
 
-      var currentRoundNum = 0;
-      var roundTimers = [];
-      var signalStartPerf = 0;
-      var roundPhase = "IDLE";
-      var activeDiscipline = "CLASSIC";
-      var targetKeyLetter = "A";
-      var hasSubmittedThisRound = false;
-      var isEvaluatingRound = false;
-
-      function showError(msg) {
-        var errEl = document.getElementById("lobby-error");
-        if (errEl) errEl.textContent = msg;
-      }
+      function dbGet(p) { return fetch(DB_BASE + "/" + p + ".json").then(function (r) { if (!r.ok) throw new Error("Læsefejl " + r.status); return r.json(); }); }
+      function dbSet(p, d) { return fetch(DB_BASE + "/" + p + ".json", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).then(function (r) { if (!r.ok) throw new Error("Skrivefejl " + r.status); return r.json(); }); }
+      function dbPatch(p, d) { return fetch(DB_BASE + "/" + p + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).then(function (r) { if (!r.ok) throw new Error("Opdateringsfejl " + r.status); return r.json(); }); }
+      function showError(m) { var e = document.getElementById("lobby-error"); if (e) e.textContent = m; }
+      function clearAllTimers() { roundTimers.forEach(function (id) { clearTimeout(id); }); roundTimers = []; }
 
       function generateRoomCode() {
-        var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        var code = "";
-        for (var i = 0; i < 4; i++) {
-          code += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return code;
+        var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+        for (var i = 0; i < 4; i++) s += c.charAt(Math.floor(Math.random() * c.length));
+        return s;
       }
 
-      function clearAllTimers() {
-        roundTimers.forEach(function (id) { clearTimeout(id); });
-        roundTimers = [];
-      }
-
-      function pickDiscipline(selectedMode) {
-        if (selectedMode !== "MIX") return selectedMode;
-        var pool = ["CLASSIC", "TARGET", "KEY", "FAKEOUT"];
-        return pool[Math.floor(Math.random() * pool.length)];
-      }
-
-      function buildRoundPayload(roundNumber, selectedMode) {
-        var discipline = pickDiscipline(selectedMode);
-        var delayMs = 1800 + Math.floor(Math.random() * 2700);
-        var fakeDelayMs = 900 + Math.floor(Math.random() * 1100);
-        var fakeColor = Math.random() < 0.5 ? "BLUE" : "PURPLE";
-
+      function buildRoundPayload(num, mode) {
+        var disc = mode !== "MIX" ? mode : ["CLASSIC", "TARGET", "KEY", "FAKEOUT"][Math.floor(Math.random() * 4)];
         return {
-          number: roundNumber,
-          discipline: discipline,
-          delayMs: delayMs,
-          fakeDelayMs: fakeDelayMs,
-          fakeColor: fakeColor,
+          number: num, discipline: disc,
+          delayMs: 1800 + Math.floor(Math.random() * 2700),
+          fakeDelayMs: 900 + Math.floor(Math.random() * 1100),
+          fakeColor: Math.random() < 0.5 ? "BLUE" : "PURPLE",
           targetX: 20 + Math.floor(Math.random() * 60),
           targetY: 24 + Math.floor(Math.random() * 52),
-          requiredKey: VALID_KEYS[Math.floor(Math.random() * VALID_KEYS.length)],
-          p1Result: null,
-          p2Result: null,
-          resolved: false,
-          winner: null,
-          summary: ""
+          requiredKey: VALID_KEYS[Math.floor(Math.random() * 4)],
+          p1Result: null, p2Result: null, resolved: false, winner: null, summary: ""
         };
       }
 
-      // GLOBAL FUNKTION TIL KNAPPEN "OPRET 1V1 DUEL"
       window.opretDuel = function () {
         var nameInput = document.getElementById("player-name").value.trim();
         var modeVal = document.getElementById("setting-mode").value;
         var roundsVal = parseInt(document.getElementById("setting-rounds").value, 10) || 5;
-        var createBtn = document.getElementById("create-btn");
+        var btn = document.getElementById("create-btn");
 
-        if (!nameInput) {
-          showError("Skriv dit navn i feltet øverst først!");
-          document.getElementById("player-name").focus();
-          return;
-        }
-
+        if (!nameInput) { showError("Skriv dit navn i feltet øverst først!"); document.getElementById("player-name").focus(); return; }
         showError("");
-        createBtn.disabled = true;
-        createBtn.textContent = "Opretter duel...";
+        btn.disabled = true;
+        btn.textContent = "Opretter duel...";
 
-        myName = nameInput;
-        myRole = "p1";
-        roomCode = generateRoomCode();
-
+        myName = nameInput; myRole = "p1"; roomCode = generateRoomCode();
         var initialRoom = {
-          gameType: "reflex",
-          code: roomCode,
-          status: "waiting",
-          mode: modeVal,
-          bestOf: roundsVal,
-          targetWins: Math.ceil(roundsVal / 2),
-          p1: { name: myName, score: 0, lastMs: null },
-          p2: null,
-          round: null,
-          matchWinner: null,
-          createdAt: Date.now()
+          gameType: "reflex", code: roomCode, status: "waiting", mode: modeVal,
+          bestOf: roundsVal, targetWins: Math.ceil(roundsVal / 2),
+          p1: { name: myName, score: 0, lastMs: null }, p2: null, round: null, matchWinner: null, createdAt: Date.now()
         };
 
-        dbSet(roomCode, initialRoom)
-          .then(function () {
-            roomData = initialRoom;
-            enterWaitingRoom();
-          })
-          .catch(function (err) {
-            showError("Fejl: " + (err.message || "Kunne ikke oprette lobby"));
-            createBtn.disabled = false;
-            createBtn.textContent = "Opret 1v1 duel";
-          });
+        dbSet(roomCode, initialRoom).then(function () {
+          roomData = initialRoom;
+          enterWaitingRoom();
+        }).catch(function (err) {
+          showError("Fejl: " + (err.message || "Kunne ikke oprette lobby"));
+          btn.disabled = false;
+          btn.textContent = "Opret 1v1 duel";
+        });
       };
 
-      // GLOBAL FUNKTION TIL KNAPPEN "DELTAG"
       window.deltagDuel = function () {
         var nameInput = document.getElementById("player-name").value.trim();
         var codeInput = document.getElementById("room-code-input").value.trim().toUpperCase();
-        var joinBtn = document.getElementById("join-btn");
+        var btn = document.getElementById("join-btn");
 
-        if (!nameInput) {
-          showError("Skriv dit navn i feltet øverst først!");
-          document.getElementById("player-name").focus();
-          return;
-        }
-        if (codeInput.length !== 4) {
-          showError("Indtast en gyldig 4-bogstavs kode!");
-          return;
-        }
+        if (!nameInput) { showError("Skriv dit navn i feltet øverst først!"); document.getElementById("player-name").focus(); return; }
+        if (codeInput.length !== 4) { showError("Indtast en gyldig 4-bogstavs kode!"); return; }
 
         showError("");
-        joinBtn.disabled = true;
-        joinBtn.textContent = "Joiner...";
+        btn.disabled = true;
+        btn.textContent = "Joiner...";
 
-        dbGet(codeInput)
-          .then(function (data) {
-            if (!data) {
-              showError("Lobbyen blev ikke fundet. Tjek koden.");
-              joinBtn.disabled = false;
-              joinBtn.textContent = "Deltag";
-              return;
-            }
-            if (data.gameType !== "reflex") {
-              showError("Denne kode hører til et andet spil på NFCMedia.");
-              joinBtn.disabled = false;
-              joinBtn.textContent = "Deltag";
-              return;
-            }
-            if (data.p2) {
-              showError("Lobbyen er allerede fuld (2/2 spillere).");
-              joinBtn.disabled = false;
-              joinBtn.textContent = "Deltag";
-              return;
-            }
+        dbGet(codeInput).then(function (data) {
+          if (!data) { showError("Lobbyen blev ikke fundet."); btn.disabled = false; btn.textContent = "Deltag"; return; }
+          if (data.gameType !== "reflex") { showError("Koden hører til et andet spil."); btn.disabled = false; btn.textContent = "Deltag"; return; }
+          if (data.p2) { showError("Lobbyen er fuld (2/2)."); btn.disabled = false; btn.textContent = "Deltag"; return; }
 
-            myName = nameInput;
-            myRole = "p2";
-            roomCode = codeInput;
-
-            return dbPatch(roomCode, {
-              p2: { name: myName, score: 0, lastMs: null }
-            }).then(function () {
-              enterWaitingRoom();
-            });
-          })
-          .catch(function (err) {
-            showError("Fejl ved join: " + (err.message || "Prøv igen"));
-            joinBtn.disabled = false;
-            joinBtn.textContent = "Deltag";
-          });
+          myName = nameInput; myRole = "p2"; roomCode = codeInput;
+          return dbPatch(roomCode, { p2: { name: myName, score: 0, lastMs: null } }).then(enterWaitingRoom);
+        }).catch(function (err) {
+          showError("Fejl: " + (err.message || "Prøv igen"));
+          btn.disabled = false;
+          btn.textContent = "Deltag";
+        });
       };
 
       function enterWaitingRoom() {
         document.getElementById("lobby-screen").classList.add("hidden");
         document.getElementById("waiting-screen").classList.remove("hidden");
         document.getElementById("display-room-code").textContent = roomCode;
-
         if (myRole === "p1") {
           document.getElementById("lobby-mode-switcher").classList.remove("hidden");
           document.getElementById("host-start-btn").classList.remove("hidden");
         } else {
           document.getElementById("guest-wait-msg").classList.remove("hidden");
         }
-
         syncRoomState();
         pollInterval = setInterval(syncRoomState, 400);
       }
@@ -482,18 +344,12 @@
       });
 
       document.getElementById("lobby-mode-select").addEventListener("change", function (e) {
-        if (myRole === "p1" && roomCode) {
-          dbPatch(roomCode, { mode: e.target.value });
-        }
+        if (myRole === "p1" && roomCode) dbPatch(roomCode, { mode: e.target.value });
       });
 
       document.getElementById("host-start-btn").addEventListener("click", function () {
         if (myRole !== "p1" || !roomData || !roomData.p2) return;
-        var firstRound = buildRoundPayload(1, roomData.mode);
-        dbPatch(roomCode, {
-          status: "playing",
-          round: firstRound
-        }).then(syncRoomState);
+        dbPatch(roomCode, { status: "playing", round: buildRoundPayload(1, roomData.mode) }).then(syncRoomState);
       });
 
       function syncRoomState() {
@@ -504,4 +360,41 @@
 
           if (roomData.status === "waiting") {
             document.getElementById("lobby-mode-select").value = roomData.mode;
-            document.getElementById("waiti
+            document.getElementById("waiting-rules-info").textContent = MODE_NAMES[roomData.mode] + " · Bedst af " + roomData.bestOf + " (Først til " + roomData.targetWins + ")";
+            document.getElementById("slot-p1-name").textContent = roomData.p1 ? roomData.p1.name : "Spiller 1";
+            var p2Slot = document.getElementById("slot-p2"), startBtn = document.getElementById("host-start-btn");
+            if (roomData.p2) {
+              p2Slot.classList.remove("empty");
+              document.getElementById("slot-p2-name").textContent = roomData.p2.name;
+              if (myRole === "p1") { startBtn.disabled = false; startBtn.textContent = "START 1v1 DUEL NU ⚡"; }
+            } else {
+              p2Slot.classList.add("empty");
+              document.getElementById("slot-p2-name").textContent = "Venter på modstander...";
+              if (myRole === "p1") { startBtn.disabled = true; startBtn.textContent = "VENTER PÅ MODSTANDER..."; }
+            }
+            return;
+          }
+
+          document.getElementById("waiting-screen").classList.add("hidden");
+          document.getElementById("game-screen").classList.remove("hidden");
+          updateScoreboardUI(roomData);
+
+          if (roomData.status === "finished") { clearAllTimers(); showGameOverModal(roomData); return; }
+          document.getElementById("gameover-modal").classList.add("hidden");
+
+          if (roomData.round && roomData.round.number !== currentRoundNum) {
+            currentRoundNum = roomData.round.number;
+            isEvaluatingRound = false;
+            startLocalRound(roomData.round);
+          }
+          if (myRole === "p1" && roomData.round && !roomData.round.resolved && !isEvaluatingRound) evaluateRoundAsHost(roomData);
+          if (roomData.round && roomData.round.resolved) showRoundResult(roomData.round);
+        }).catch(function () {});
+      }
+
+      function renderPips(id, score, target) {
+        var el = document.getElementById(id); el.innerHTML = "";
+        for (var i = 0; i < target; i++) {
+          var p = document.createElement("span");
+          p.className = i < score ? "pip won" : "pip";
+          el.ap
