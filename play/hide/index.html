@@ -25,18 +25,17 @@
     </div>
   </header>
 
-  <!-- SKÆRM 1: NY CONSOLE-STYLE STARTMENU -->
   <main id="lobby-screen" class="game-home-wrapper">
     <div class="game-switcher-wrap">
       <div class="game-switcher-pill">
         <a href="../index.html" class="switcher-tab">Hvem er hvem?</a>
         <a href="../shooter/index.html" class="switcher-tab">Arena Shooter</a>
         <button type="button" class="switcher-tab active">Shadow Crowd</button>
+        <a href="../reflex/index.html" class="switcher-tab">Reflex 1v1</a>
       </div>
     </div>
 
     <div class="game-home-grid">
-      <!-- VENSTRE SIDE: TITEL + ROLLER PREVIEW -->
       <div class="game-hero-left">
         <h1 class="hero-game-title">Shadow<br>Crowd</h1>
 
@@ -62,7 +61,6 @@
         </div>
       </div>
 
-      <!-- HØJRE SIDE: NAVN, OPRET & JOIN -->
       <div class="game-hero-right">
         <div class="field-block">
           <label for="player-name" class="game-label">Dit navn</label>
@@ -107,7 +105,6 @@
     </div>
   </main>
 
-  <!-- SKÆRM 2: VENTERUM -->
   <section id="waiting-screen" class="center-panel hidden">
     <div class="game-glass-box" style="text-align:center;">
       <div class="lobby-top-bar">
@@ -134,18 +131,15 @@
     </div>
   </section>
 
-  <!-- SKÆRM 3: 3D SPILVERDEN + HUD (100% BEVARET TIL DIN ORIGINALE hide.js) -->
   <div id="game-container" class="hidden">
     <canvas id="hide-canvas"></canvas>
 
-    <!-- ROLLE-INTRO BANNER VED START -->
     <div id="role-intro-card" class="role-intro-card hidden">
       <div id="intro-role-tag" class="intro-tag">DIN ROLLE</div>
       <h2 id="intro-role-title">DU ER HIDER</h2>
       <p id="intro-role-desc">Gå rundt som en almindelig borger, snig dig hen til de 3 datatårne og løs hack-opgaven. Alarmen går først 5 sek. efter et hack!</p>
     </div>
 
-    <!-- TOP HUD -->
     <div class="hide-hud-top">
       <div class="hud-pill role-pill" id="hud-role-badge">ROLLE: ---</div>
       <div class="hud-pill timer-pill" id="hud-timer">02:30</div>
@@ -155,7 +149,6 @@
 
     <div id="alert-banner" class="alert-banner hidden"></div>
 
-    <!-- HACK TASK MODAL (AMONG US STYLE MINI-GAME FOR HIDERS) -->
     <div id="hack-task-modal" class="task-overlay hidden">
       <div class="task-window">
         <div class="task-header">
@@ -165,7 +158,6 @@
         <h3 id="task-title">LØS OPGAVEN FOR AT HACKE TÅRNET</h3>
         <p id="task-subtitle" class="task-sub">Pas på om Hunteren nærmer sig!</p>
 
-        <!-- TASK 1: FORBIND LEDNINGER -->
         <div id="task-wires" class="task-body hidden">
           <div class="wires-arena">
             <div id="wires-left" class="wire-col"></div>
@@ -174,14 +166,12 @@
           </div>
         </div>
 
-        <!-- TASK 2: TAST ADGANGSKODE -->
         <div id="task-keypad" class="task-body hidden">
           <div class="keypad-target-box">KODE: <strong id="keypad-target-code">----</strong></div>
           <div class="keypad-entered-box" id="keypad-entered-display">_ _ _ _</div>
           <div class="keypad-grid" id="keypad-buttons"></div>
         </div>
 
-        <!-- TASK 3: TIMING CALIBRATION -->
         <div id="task-timing" class="task-body hidden">
           <div class="timing-stage-label">LÅS <span id="timing-hits">0</span> / 2</div>
           <div class="timing-bar">
@@ -193,7 +183,6 @@
       </div>
     </div>
 
-    <!-- BUND HUD -->
     <div class="hide-hud-bottom">
       <div id="hunter-controls-hud" class="hud-bottom-box hidden">
         <span class="ammo-badge">🎯 PATRONER: <strong id="hud-ammo">3 / 3</strong></span>
@@ -207,7 +196,6 @@
       </div>
     </div>
 
-    <!-- PAUSE OVERLAY (ESC) -->
     <div id="pause-overlay" class="lock-overlay hidden">
       <div class="lock-box">
         <h2>PAUSE</h2>
@@ -219,7 +207,6 @@
       </div>
     </div>
 
-    <!-- GAME OVER MODAL -->
     <div id="gameover-modal" class="lock-overlay hidden">
       <div class="lock-box gameover-box" style="text-align:center;">
         <p class="game-label" style="text-align:center;">RUNDEN ER SLUT</p>
