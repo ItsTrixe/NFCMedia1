@@ -45,7 +45,7 @@
           <div class="preview-modes-grid">
             <div class="mode-mini-card">
               <span class="mode-badge green">⚡ KLASSISK</span>
-              <p>Klik eller tryk <strong>SPACE</strong> så snart skærmen skifter fra rød til grøn.</p>
+              <p>Tryk på skærmen eller <strong>SPACE</strong> så snart farven skifter fra rød til grøn.</p>
             </div>
             <div class="mode-mini-card">
               <span class="mode-badge yellow">🎯 TARGET SNAP</span>
@@ -53,17 +53,17 @@
             </div>
             <div class="mode-mini-card">
               <span class="mode-badge blue">🔢 HURTIG TAST</span>
-              <p>Tryk på det bogstav eller tal der blinker frem (virker på PC & mobil).</p>
+              <p>Tryk på bogstavet der blinker frem (virker på både mobil & PC).</p>
             </div>
             <div class="mode-mini-card">
               <span class="mode-badge purple">🛑 FAKE-OUT</span>
-              <p>Pas på fælder! Blå og lilla farver snyder – klik kun på <strong>GRØN</strong>.</p>
+              <p>Pas på fælder! Blå og lilla farver snyder – tryk kun på <strong>GRØN</strong>.</p>
             </div>
           </div>
           <div class="preview-controls-strip">
             <span><strong>1v1 DUEL</strong></span>
             <span><strong>MS-MÅLING</strong></span>
-            <span><strong>TYVSTART = TABT RUNDE</strong></span>
+            <span><strong>TYVSTART = TAB</strong></span>
           </div>
         </div>
       </div>
@@ -72,7 +72,7 @@
       <div class="game-hero-right">
         <div class="field-block">
           <label for="player-name" class="game-label">Dit navn</label>
-          <input type="text" id="player-name" class="game-input" placeholder="F.eks. Tristan" maxlength="16" />
+          <input type="text" id="player-name" class="game-input" placeholder="Skriv dit navn her..." maxlength="16" autocomplete="off" />
         </div>
 
         <h2 class="game-section-heading">Nyt 1v1 spil</h2>
@@ -81,7 +81,7 @@
           <div class="field-block">
             <label for="setting-mode" class="game-label">Game Mode</label>
             <select id="setting-mode" class="game-select">
-              <option value="MIX" selected>🎲 Mix (Alle 4 modes)</option>
+              <option value="MIX" selected>🎲 Mix (Alle 4)</option>
               <option value="CLASSIC">⚡ Klassisk Grøn</option>
               <option value="TARGET">🎯 Target Snap</option>
               <option value="KEY">🔢 Hurtig Tast</option>
@@ -92,25 +92,25 @@
           <div class="field-block">
             <label for="setting-rounds" class="game-label">Længde</label>
             <select id="setting-rounds" class="game-select">
-              <option value="3">Bedst af 3 (Først til 2)</option>
-              <option value="5" selected>Bedst af 5 (Først til 3)</option>
-              <option value="7">Bedst af 7 (Først til 4)</option>
-              <option value="9">Bedst af 9 (Først til 5)</option>
+              <option value="3">Bedst af 3</option>
+              <option value="5" selected>Bedst af 5</option>
+              <option value="7">Bedst af 7</option>
+              <option value="9">Bedst af 9</option>
             </select>
           </div>
         </div>
 
-        <button id="create-btn" class="btn-game-yellow">Opret 1v1 duel</button>
+        <button type="button" id="create-btn" class="btn-game-yellow">Opret 1v1 duel</button>
+
+        <p id="lobby-error" class="game-error"></p>
 
         <hr class="game-divider" />
 
         <h2 class="game-section-heading">Har du en kode?</h2>
         <div class="game-join-row">
-          <input type="text" id="room-code-input" class="game-code-input" placeholder="KODE" maxlength="4" />
-          <button id="join-btn" class="btn-game-white">Deltag</button>
+          <input type="text" id="room-code-input" class="game-code-input" placeholder="KODE" maxlength="4" autocomplete="off" />
+          <button type="button" id="join-btn" class="btn-game-white">Deltag</button>
         </div>
-
-        <p id="lobby-error" class="game-error"></p>
       </div>
     </div>
   </main>
@@ -119,14 +119,14 @@
   <section id="waiting-screen" class="center-panel hidden">
     <div class="game-glass-box" style="text-align:center;">
       <div class="lobby-top-bar">
-        <button onclick="location.href='index.html'" class="btn-game-ghost">✕ Annuller</button>
+        <button type="button" onclick="location.href='index.html'" class="btn-game-ghost">✕ Annuller</button>
       </div>
       <p class="game-label" style="text-align:center; margin-top:8px;">Del denne duel-kode med din modstander</p>
       <div class="code-display" id="display-room-code">----</div>
       <p id="waiting-rules-info" class="game-sub-info"></p>
 
       <div style="margin-bottom:18px;">
-        <button id="copy-code-btn" class="btn-game-white">Kopier kode</button>
+        <button type="button" id="copy-code-btn" class="btn-game-white">Kopier kode</button>
         <p id="copy-feedback" class="copy-feedback"></p>
       </div>
 
@@ -142,7 +142,6 @@
         </div>
       </div>
 
-      <!-- HOST KAN SKIFTE MODE I VENTERUMMET OGSÅ -->
       <div id="lobby-mode-switcher" class="lobby-mode-bar hidden">
         <label for="lobby-mode-select" class="game-label" style="margin-bottom:6px;">Skift Game Mode:</label>
         <select id="lobby-mode-select" class="game-select" style="max-width:300px; margin:0 auto;">
@@ -155,7 +154,7 @@
       </div>
 
       <div style="max-width:340px; margin:22px auto 0;">
-        <button id="host-start-btn" class="btn-game-yellow hidden" disabled>VENTER PÅ MODSTANDER...</button>
+        <button type="button" id="host-start-btn" class="btn-game-yellow hidden" disabled>VENTER PÅ MODSTANDER...</button>
         <p id="guest-wait-msg" class="game-sub-info hidden">Venter på at hosten starter duellen...</p>
       </div>
     </div>
@@ -163,7 +162,6 @@
 
   <!-- SKÆRM 3: 1V1 REAKTIONS-ARENA -->
   <section id="game-screen" class="reflex-arena-wrapper hidden">
-    <!-- TOP SCOREBOARD -->
     <div class="duel-scoreboard">
       <div class="player-score-card me-card">
         <span class="p-role-lbl" id="hud-p1-label">DIG</span>
@@ -186,20 +184,17 @@
       </div>
     </div>
 
-    <!-- SELVE REAKTIONS-FELTET -->
     <div id="reaction-pad" class="reaction-pad state-wait">
       <div id="pad-content" class="pad-content">
         <div id="pad-badge" class="pad-badge">GØR DIG KLAR</div>
         <h2 id="pad-title" class="pad-title">VENT PÅ GRØN...</h2>
-        <p id="pad-subtitle" class="pad-subtitle">Klik eller tryk SPACE så snart farven skifter!</p>
+        <p id="pad-subtitle" class="pad-subtitle">Tryk så snart farven skifter!</p>
       </div>
 
-      <!-- SKJULT TARGET TIL "TARGET SNAP" MODE -->
       <button type="button" id="snap-target-btn" class="snap-target hidden" aria-label="Skydeskive">
         🎯
       </button>
 
-      <!-- 4 KNAPPER TIL "HURTIG TAST" MODE (VIRKER MED MUS, TOUCH & TASTATUR) -->
       <div id="key-buttons-wrap" class="key-buttons-wrap hidden">
         <button type="button" class="reflex-key-btn" data-key="A">A</button>
         <button type="button" class="reflex-key-btn" data-key="S">S</button>
@@ -208,21 +203,19 @@
       </div>
     </div>
 
-    <!-- RUNDE-RESULTAT OVERLAY -->
     <div id="round-result-banner" class="round-result-banner hidden">
       <h3 id="result-headline">DU VANDT RUNDEN!</h3>
       <p id="result-details">214 ms mod 289 ms</p>
     </div>
 
-    <!-- SLUT-MODAL MED GAME MODE VÆLGER TIL NÆSTE KAMP -->
     <div id="gameover-modal" class="lock-overlay hidden">
       <div class="lock-box gameover-box">
         <p class="game-label" style="text-align:center;">DUELLEN ER AFGJORT</p>
-        <h2 id="gameover-title" style="font-size:32px; margin:6px 0;">DU VANDT DUELLEN! 🏆</h2>
+        <h2 id="gameover-title" style="font-size:30px; margin:6px 0;">DU VANDT DUELLEN! 🏆</h2>
         <p id="gameover-stats" class="game-sub-info" style="margin-bottom:16px;"></p>
 
         <div id="rematch-host-section" class="next-map-section hidden">
-          <p class="next-map-label">VÆLG GAME MODE FOR EN NY DUEL MED SAMME MODSTANDER:</p>
+          <p class="next-map-label">VÆLG GAME MODE FOR EN NY DUEL:</p>
           <div class="next-mode-grid">
             <button type="button" class="mode-vote-btn" data-mode="MIX">🎲 Mix (Alle 4)</button>
             <button type="button" class="mode-vote-btn" data-mode="CLASSIC">⚡ Klassisk Grøn</button>
@@ -257,4 +250,3 @@
   <script type="module" src="reflex.js"></script>
 </body>
 </html>
-
