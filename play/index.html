@@ -7,11 +7,11 @@
   <link rel="icon" href="../assets/favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="play.css" />
 </head>
-<body class="tabletop-body">
+<body class="tabletop-body game-menu-mode">
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="../index.html">NFCMEDIA.DK</a>
@@ -26,126 +26,122 @@
   </header>
 
   <main class="game-viewport">
-    <!-- SKÆRM 0: FORSIDE MED VALG AF MINIGAMES -->
-    <section id="hub-screen" class="center-panel">
-      <div class="play-card">
-        <p class="lead" style="text-align:center;">NFCMEDIA ARCADE</p>
-        <h1 class="game-logo-title">VÆLG SPIL</h1>
-
-        <div class="games-hub-grid">
-          <div class="game-tile" id="select-guesswho-btn">
-            <div class="game-tile-icon">🕵️</div>
-            <h3>HVEM ER HVEM?</h3>
-            <p>1v1 · Gæt modstanderens person</p>
-            <span class="btn-primary">SPIL</span>
-          </div>
-
-          <a href="shooter/index.html" class="game-tile" style="text-decoration:none; color:inherit;">
-            <div class="game-tile-icon">🔫</div>
-            <h3>ARENA SHOOTER</h3>
-            <p>2–6 spillere · 3D FPS kamp</p>
-            <span class="btn-primary">SPIL</span>
-          </a>
-
-          <a href="hide/index.html" class="game-tile" style="text-decoration:none; color:inherit;">
-            <div class="game-tile-icon">🎭</div>
-            <h3>SHADOW CROWD</h3>
-            <p>2–6 spillere · Blend ind & hack</p>
-            <span class="btn-primary">SPIL</span>
-          </a>
+    <!-- SKÆRM 1: GAME-STYLE STARTMENU (INSPIRERET AF CASPER.YT) -->
+    <section id="lobby-screen" class="game-home-wrapper">
+      <!-- TOP SPIL-VÆLGER PILLE -->
+      <div class="game-switcher-wrap">
+        <div class="game-switcher-pill">
+          <button type="button" class="switcher-tab active">Hvem er hvem?</button>
+          <a href="shooter/index.html" class="switcher-tab">Arena Shooter</a>
+          <a href="hide/index.html" class="switcher-tab">Shadow Crowd</a>
         </div>
       </div>
-    </section>
 
-    <!-- SKÆRM 1: SIMPEL LOBBY (HVEM ER HVEM?) -->
-    <section id="lobby-screen" class="center-panel hidden">
-      <div class="play-card clean-lobby-card">
-        <div class="lobby-top-bar">
-          <button id="back-to-hub-btn" class="btn-ghost">← ALLE SPIL</button>
-        </div>
+      <!-- 2-KOLONNE SPILFORSIDE -->
+      <div class="game-home-grid">
+        <!-- VENSTRE SIDE: STOR TITEL + 3D MINI-BRÆT PREVIEW -->
+        <div class="game-hero-left">
+          <h1 class="hero-game-title">Hvem er<br>hvem?</h1>
 
-        <h1 class="game-logo-title">HVEM ER HVEM?</h1>
-
-        <div class="input-group">
-          <label for="player-name">DIT NAVN</label>
-          <input type="text" id="player-name" placeholder="Indtast navn..." maxlength="16" />
-        </div>
-
-        <div class="lobby-actions">
-          <div class="action-box">
-            <h3>OPRET</h3>
-            <div class="settings-grid">
-              <div class="setting-item">
-                <label for="setting-category">KATEGORI</label>
-                <select id="setting-category">
-                  <option value="RANDOM" selected>🎲 Random</option>
-                  <option value="YOUTUBERE">📺 YouTubere</option>
-                  <option value="MUSIKERE">🎵 Musikere</option>
-                  <option value="PERSONLIG">🏠 Personlig</option>
-                </select>
-              </div>
-              <div class="setting-item">
-                <label for="setting-count">ANTAL</label>
-                <select id="setting-count">
-                  <option value="10">10 brikker</option>
-                  <option value="20" selected>20 brikker</option>
-                  <option value="30">30 brikker</option>
-                </select>
-              </div>
-            </div>
-            <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
-          </div>
-
-          <div class="action-divider">ELLER</div>
-
-          <div class="action-box">
-            <h3>JOIN</h3>
-            <div class="setting-item">
-              <label for="room-code-input">LOBBYKODE</label>
-              <div class="join-row">
-                <input type="text" id="room-code-input" placeholder="KODE" maxlength="4" />
-                <button id="join-btn" class="btn-primary" style="width:auto;">JOIN</button>
-              </div>
-            </div>
+          <div class="preview-board-3d">
+            <div id="preview-board-grid" class="preview-cards-grid"></div>
           </div>
         </div>
-        <p id="lobby-error" class="error-msg"></p>
+
+        <!-- HØJRE SIDE: NAVN, KATEGORI-KORT, ANTAL & JOIN -->
+        <div class="game-hero-right">
+          <div class="field-block">
+            <label for="player-name" class="game-label">Dit navn</label>
+            <input type="text" id="player-name" class="game-input" placeholder="Skriv dit navn" maxlength="16" />
+          </div>
+
+          <h2 class="game-section-heading">Nyt spil</h2>
+
+          <!-- VISUELLE KATEGORI-KORT (SOM PÅ BILLEDET) -->
+          <div id="category-cards-row" class="category-cards-row">
+            <button type="button" class="cat-tile active" data-cat="YOUTUBERE">
+              <div class="cat-mini-thumbs" id="thumbs-YOUTUBERE"></div>
+              <div class="cat-tile-title">YouTubere</div>
+              <div class="cat-tile-count" id="count-YOUTUBERE">28 personer</div>
+            </button>
+
+            <button type="button" class="cat-tile" data-cat="MUSIKERE">
+              <div class="cat-mini-thumbs" id="thumbs-MUSIKERE"></div>
+              <div class="cat-tile-title">Musikere</div>
+              <div class="cat-tile-count" id="count-MUSIKERE">10 personer</div>
+            </button>
+
+            <button type="button" class="cat-tile" data-cat="PERSONLIG">
+              <div class="cat-mini-thumbs" id="thumbs-PERSONLIG"></div>
+              <div class="cat-tile-title">Personlig</div>
+              <div class="cat-tile-count" id="count-PERSONLIG">10 personer</div>
+            </button>
+
+            <button type="button" class="cat-tile" data-cat="RANDOM">
+              <div class="cat-mini-thumbs" id="thumbs-RANDOM"></div>
+              <div class="cat-tile-title">Random</div>
+              <div class="cat-tile-count" id="count-RANDOM">Alle blandet</div>
+            </button>
+          </div>
+          <input type="hidden" id="setting-category" value="YOUTUBERE" />
+
+          <div class="field-block">
+            <label for="setting-count" class="game-label">Antal på brættet</label>
+            <select id="setting-count" class="game-select">
+              <option value="10">10 personer</option>
+              <option value="20">20 personer</option>
+              <option value="30" selected>Alle (30)</option>
+            </select>
+          </div>
+
+          <button id="create-btn" class="btn-game-yellow">Opret spil</button>
+
+          <hr class="game-divider" />
+
+          <h2 class="game-section-heading">Har du en kode?</h2>
+          <div class="game-join-row">
+            <input type="text" id="room-code-input" class="game-code-input" placeholder="ABCD" maxlength="4" />
+            <button id="join-btn" class="btn-game-white">Deltag</button>
+          </div>
+
+          <p id="lobby-error" class="game-error"></p>
+        </div>
       </div>
     </section>
 
     <!-- SKÆRM 2: VENTER PÅ MODSTANDER -->
     <section id="waiting-screen" class="center-panel hidden">
-      <div class="play-card clean-lobby-card" style="text-align:center;">
+      <div class="game-glass-box" style="text-align:center;">
         <div class="lobby-top-bar">
-          <button onclick="location.href='index.html'" class="btn-ghost">✕ ANNULLER</button>
+          <button id="cancel-waiting-btn" class="btn-game-ghost">✕ Annuller</button>
         </div>
-        <p class="lead">VENTER PÅ MODSTANDER</p>
+        <p class="game-label" style="text-align:center; margin-top:8px;">Venter på modstander</p>
         <div class="code-display" id="display-room-code">----</div>
-        <p id="waiting-settings-info" class="box-sub"></p>
-        <button id="copy-link-btn" class="btn-secondary">KOPIER KODE</button>
+        <p id="waiting-settings-info" class="game-sub-info"></p>
+        <button id="copy-link-btn" class="btn-game-yellow" style="max-width:240px; margin:0 auto;">Kopier kode</button>
         <p id="copy-feedback" class="copy-feedback"></p>
       </div>
     </section>
 
     <!-- SKÆRM 3: VÆLG DIN HEMMELIGE PERSON -->
     <section id="pick-screen" class="center-panel hidden">
-      <div class="play-card pick-panel">
+      <div class="game-glass-box pick-panel">
         <div class="pick-header">
           <div>
             <span class="round-pill" id="pick-round-badge">RUNDE 1</span>
-            <h2>VÆLG DIN PERSON</h2>
+            <h2 style="color:#fff; margin:6px 0 0;">Vælg din person</h2>
           </div>
           <div style="display:flex; gap:8px;">
-            <button id="random-pick-btn" class="btn-secondary">🎲 TILFÆLDIG</button>
-            <button onclick="location.href='index.html'" class="btn-ghost">✕ FORLAD</button>
+            <button id="random-pick-btn" class="btn-game-white" style="padding:10px 16px;">🎲 Tilfældig</button>
+            <button id="leave-pick-btn" class="btn-game-ghost">✕ Forlad</button>
           </div>
         </div>
 
         <div id="pick-grid" class="pick-grid"></div>
 
         <div class="pick-footer">
-          <span id="pick-status-text">Klik på en person...</span>
-          <button id="confirm-secret-btn" class="btn-primary" disabled>LÅS VALG</button>
+          <span id="pick-status-text" style="color:#fff;">Klik på en person...</span>
+          <button id="confirm-secret-btn" class="btn-game-yellow" style="width:auto; min-width:170px;" disabled>Lås valg</button>
         </div>
       </div>
     </section>
@@ -211,31 +207,31 @@
 
     <!-- GÆT MODAL -->
     <div id="guess-modal" class="modal hidden">
-      <div class="modal-content play-card">
-        <h3>GÆT MODSTANDEREN</h3>
-        <p class="box-sub">Gætter du rigtigt vinder du runden — gætter du forkert går turen videre.</p>
-        <select id="guess-select"></select>
+      <div class="modal-content game-glass-box">
+        <h3 style="color:#fff;">Gæt modstanderen</h3>
+        <p class="game-sub-info">Gætter du rigtigt vinder du runden — gætter du forkert går turen videre.</p>
+        <select id="guess-select" class="game-select"></select>
         <div class="modal-btns">
-          <button id="cancel-guess-btn" class="btn-secondary">ANNULLER</button>
-          <button id="confirm-guess-btn" class="btn-primary">GÆT</button>
+          <button id="cancel-guess-btn" class="btn-game-ghost" style="flex:1;">Annuller</button>
+          <button id="confirm-guess-btn" class="btn-game-yellow" style="flex:1;">Gæt</button>
         </div>
       </div>
     </div>
 
     <!-- RUNDE RESULTAT MODAL -->
     <div id="result-modal" class="modal hidden">
-      <div class="modal-content play-card" style="text-align:center;">
-        <p class="lead" id="result-subtitle">RUNDE SLUT</p>
-        <h2 id="result-title" style="font-size:30px; margin:8px 0;">DU VANDT RUNDEN!</h2>
-        <p id="result-details" class="box-sub"></p>
+      <div class="modal-content game-glass-box" style="text-align:center;">
+        <p class="game-label" id="result-subtitle" style="text-align:center;">RUNDE SLUT</p>
+        <h2 id="result-title" style="font-size:30px; margin:8px 0; color:#fff;">DU VANDT RUNDEN!</h2>
+        <p id="result-details" class="game-sub-info"></p>
         <div class="score-summary" id="result-scoreboard"></div>
 
         <div id="next-round-controls" style="margin-top:18px;">
-          <button id="next-round-btn" class="btn-primary">NÆSTE RUNDE ➔</button>
-          <p id="waiting-host-next-msg" class="box-sub hidden">Venter på at lobby-leaderen starter næste runde...</p>
+          <button id="next-round-btn" class="btn-game-yellow">Næste runde ➔</button>
+          <p id="waiting-host-next-msg" class="game-sub-info hidden">Venter på at lobby-leaderen starter næste runde...</p>
         </div>
 
-        <button onclick="location.href='index.html'" class="btn-ghost" style="margin-top:14px; width:100%;">✕ AFSLUT SPIL</button>
+        <button id="leave-result-btn" class="btn-game-ghost" style="margin-top:14px; width:100%;">✕ Afslut spil</button>
       </div>
     </div>
   </main>
