@@ -268,6 +268,7 @@ function shuffleArray(arr) {
 function showScreen(screenEl) {
   [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach((s) => s.classList.add("hidden"));
   screenEl.classList.remove("hidden");
+  document.body.classList.toggle("in-match", screenEl === gameScreen);
 }
 
 // =========================================================================
@@ -539,12 +540,13 @@ function updateGameHUD(data) {
 
 function renderBoards(data) {
   const count = activeCharacters.length;
-  const cols = count <= 10 ? 5 : count <= 20 ? 5 : 6;
+  // Klassisk portræt-layout: 5 kolonner (10 kort), 7 kolonner (20 kort), 10 kolonner (30 kort = 3 rækker!)
+  const cols = count <= 10 ? 5 : count <= 21 ? 7 : 10;
 
   const myGrid = document.getElementById("my-board-grid");
   const oppGrid = document.getElementById("opponent-board-grid");
 
-  myGrid.className = "flaps-grid my-flaps " + (count <= 10 ? "count-10" : count <= 20 ? "count-20" : "count-30");
+  myGrid.className = "flaps-grid my-flaps " + (count <= 10 ? "count-10" : count <= 21 ? "count-20" : "count-30");
   myGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
   oppGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
@@ -587,15 +589,15 @@ function renderBoards(data) {
 
     myGrid.appendChild(flap);
 
-    const oppMini = document.createElement("div");
-    oppMini.className = "opp-mini-flap";
-    oppGrid.appendChild(oppMini);
+    const oppSlot = document.createElement("div");
+    oppSlot.className = "opp-slot";
+    oppSlot.innerHTML = `<div class="opp-mini-flap"></div>`;
+    oppGrid.appendChild(oppSlot);
   });
 
   updateOpponentBoardVisuals(data);
 }
 
-// 1-TIL-1 SPEJL AF PRÆCIS DE BRIKKER MODSTANDEREN HAR LAGT NED!
 function updateOpponentBoardVisuals(data) {
   const oppRole = myRole === "p1" ? "p2" : "p1";
   const oppEliminatedList = Array.isArray(data.players[oppRole].eliminatedIds)
@@ -603,13 +605,15 @@ function updateOpponentBoardVisuals(data) {
     : [];
   const oppEliminatedSet = new Set(oppEliminatedList);
 
-  const oppFlaps = document.getElementById("opponent-board-grid").children;
-  for (let i = 0; i < oppFlaps.length; i++) {
+  const oppSlots = document.getElementById("opponent-board-grid").children;
+  for (let i = 0; i < oppSlots.length; i++) {
     const person = activeCharacters[i];
+    const miniFlap = oppSlots[i].querySelector(".opp-mini-flap");
+    if (!miniFlap) continue;
     if (person && oppEliminatedSet.has(person.id)) {
-      oppFlaps[i].classList.add("down");
+      miniFlap.classList.add("down");
     } else {
-      oppFlaps[i].classList.remove("down");
+      miniFlap.classList.remove("down");
     }
   }
 }
