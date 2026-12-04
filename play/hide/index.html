@@ -1,598 +1,264 @@
-.hidden { display: none !important; }
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Shadow Crowd · NFCMedia Play</title>
+  <link rel="icon" href="../../assets/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css" />
+  <link rel="stylesheet" href="hide.css" />
+</head>
+<body class="hide-body">
+  <header id="main-header" class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../index.html">NFCMEDIA.DK</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Menu">☰</button>
+      <nav class="nav">
+        <a href="../../index.html">HOME</a>
+        <a href="../../videoer.html">VIDEOER</a>
+        <a href="../../billeder.html">BILLEDER</a>
+        <a href="../index.html" class="active">PLAY</a>
+      </nav>
+    </div>
+  </header>
 
-.shooter-body {
-  margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(circle at 30% 25%, #2244c7 0%, #16309c 55%, #0e206e 100%);
-  color: #ffffff;
-  font-family: 'Montserrat', sans-serif;
-  overflow-x: hidden;
-}
+  <!-- SKÆRM 1: NY CONSOLE-STYLE STARTMENU -->
+  <main id="lobby-screen" class="game-home-wrapper">
+    <div class="game-switcher-wrap">
+      <div class="game-switcher-pill">
+        <a href="../index.html" class="switcher-tab">Hvem er hvem?</a>
+        <a href="../shooter/index.html" class="switcher-tab">Arena Shooter</a>
+        <button type="button" class="switcher-tab active">Shadow Crowd</button>
+      </div>
+    </div>
 
-.shooter-body .site-header {
-  background: rgba(10, 22, 78, 0.45);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-.shooter-body .site-header .brand,
-.shooter-body .site-header .nav a {
-  color: rgba(255, 255, 255, 0.85);
-}
+    <div class="game-home-grid">
+      <!-- VENSTRE SIDE: TITEL + ROLLER PREVIEW -->
+      <div class="game-hero-left">
+        <h1 class="hero-game-title">Shadow<br>Crowd</h1>
 
-/* =========================================================
-   GAME-STYLE STARTMENU
-   ========================================================= */
-.game-home-wrapper {
-  max-width: 1040px;
-  margin: 12px auto 30px;
-  padding: 0 18px;
-}
+        <div class="crowd-preview-box">
+          <div class="role-cards-preview">
+            <div class="role-mini-card spy">
+              <span class="role-tag">HIDERS</span>
+              <h3>🎭 Blend ind blandt 35 NPC'er</h3>
+              <p>Gå som en almindelig borger, løs hack-opgaver (<strong>E</strong>) ved 3 datatårne og kast røgbombe (<strong>SPACE</strong>).</p>
+            </div>
+            <div class="role-mini-card hunter">
+              <span class="role-tag hunter-tag">HUNTER</span>
+              <h3>🎯 Snigskytte oppefra</h3>
+              <p>Hold øje med pladsen, zoom ind (<strong>Højreklik</strong>) og skyd de skjulte spillere (<strong>Venstreklik</strong>).</p>
+            </div>
+          </div>
+          <div class="preview-controls-strip">
+            <span><strong>WASD</strong> Gå</span>
+            <span><strong>E</strong> Hack tårn</span>
+            <span><strong>SPACE</strong> Røgbombe</span>
+            <span><strong>H-KLIK</strong> Zoom</span>
+          </div>
+        </div>
+      </div>
 
-.game-switcher-wrap {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 34px;
-}
+      <!-- HØJRE SIDE: NAVN, OPRET & JOIN -->
+      <div class="game-hero-right">
+        <div class="field-block">
+          <label for="player-name" class="game-label">Dit navn</label>
+          <input type="text" id="player-name" class="game-input" placeholder="F.eks. Tristan" maxlength="16" />
+        </div>
 
-.game-switcher-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: rgba(9, 20, 74, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 5px;
-  border-radius: 999px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-}
+        <h2 class="game-section-heading">Nyt spil</h2>
 
-.switcher-tab {
-  padding: 9px 20px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.82);
-  text-decoration: none;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.switcher-tab:hover { color: #ffffff; }
-.switcher-tab.active {
-  background: #facc15;
-  color: #141414;
-  box-shadow: 0 4px 12px rgba(250, 204, 21, 0.35);
-}
+        <div class="two-col-fields">
+          <div class="field-block">
+            <label for="setting-map" class="game-label">Vælg map</label>
+            <select id="setting-map" class="game-select">
+              <option value="RANDOM" selected>🎲 Random Map</option>
+              <option value="PLAZA">🏙️ Bytorvet</option>
+              <option value="BAZAR">🏜️ Sandstorm Bazar</option>
+              <option value="PARK">🌲 Skovparken</option>
+            </select>
+          </div>
 
-.game-home-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 54px;
-  align-items: center;
-}
+          <div class="field-block">
+            <label for="setting-time" class="game-label">Runde-tid</label>
+            <select id="setting-time" class="game-select">
+              <option value="120">2 minutter</option>
+              <option value="150" selected>2 min 30 sek</option>
+              <option value="210">3 min 30 sek</option>
+            </select>
+          </div>
+        </div>
 
-.hero-game-title {
-  font-size: clamp(46px, 6vw, 72px);
-  font-weight: 900;
-  line-height: 0.96;
-  letter-spacing: -0.03em;
-  margin: 0 0 28px;
-  color: #ffffff;
-  text-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-}
+        <button id="create-btn" class="btn-game-yellow">Opret lobby</button>
 
-/* 3D Arena Preview Kort til venstre */
-.shooter-preview-box {
-  background: rgba(9, 20, 74, 0.65);
-  border: 3px solid rgba(255, 255, 255, 0.18);
-  border-bottom: 10px solid rgba(5, 12, 46, 0.9);
-  border-radius: 22px;
-  padding: 14px;
-  max-width: 440px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
-  transform: perspective(900px) rotateX(6deg) rotateY(4deg);
-}
+        <hr class="game-divider" />
 
-.preview-arena-stage {
-  position: relative;
-  height: 190px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #334155 100%);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
+        <h2 class="game-section-heading">Har du en kode?</h2>
+        <div class="game-join-row">
+          <input type="text" id="room-code-input" class="game-code-input" placeholder="KODE" maxlength="4" />
+          <button id="join-btn" class="btn-game-white">Deltag</button>
+        </div>
 
-.preview-badge-live {
-  align-self: flex-start;
-  background: #facc15;
-  color: #141414;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 4px 10px;
-  border-radius: 999px;
-}
+        <p id="lobby-error" class="game-error"></p>
+      </div>
+    </div>
+  </main>
 
-.preview-crosshair {
-  position: absolute;
-  top: 46%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 28px;
-  font-weight: 400;
-  color: rgba(250, 204, 21, 0.85);
-}
+  <!-- SKÆRM 2: VENTERUM -->
+  <section id="waiting-screen" class="center-panel hidden">
+    <div class="game-glass-box" style="text-align:center;">
+      <div class="lobby-top-bar">
+        <button onclick="location.href='index.html'" class="btn-game-ghost">✕ Annuller</button>
+      </div>
+      <p class="game-label" style="text-align:center; margin-top:8px;">Del denne lobbykode med dine venner</p>
+      <div class="code-display" id="display-room-code">----</div>
+      <p id="waiting-rules-info" class="game-sub-info"></p>
 
-.preview-pillars {
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-end;
-  height: 80px;
-  padding: 0 18px;
-}
-.p-block {
-  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
-  border-top: 3px solid #93c5fd;
-  border-radius: 4px 4px 0 0;
-}
-.p-block.b1 { width: 44px; height: 55px; }
-.p-block.b2 { width: 64px; height: 36px; background: linear-gradient(180deg, #ef4444, #b91c1c); border-color: #fca5a5; }
-.p-block.b3 { width: 42px; height: 68px; }
+      <div style="margin-bottom:18px;">
+        <button id="copy-code-btn" class="btn-game-white">Kopier kode</button>
+        <p id="copy-feedback" class="copy-feedback"></p>
+      </div>
 
-.preview-weapon-bar {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.preview-weapon-bar span {
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  padding: 4px 8px;
-  border-radius: 8px;
-  font-size: 10px;
-  font-weight: 800;
-}
+      <div class="lobby-players-box">
+        <div class="lobby-players-title">SPILLERE I LOBBYEN (<span id="lobby-player-count">1</span>/6)</div>
+        <div id="lobby-players-list" class="lobby-players-list"></div>
+      </div>
 
-.preview-controls-strip {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
-}
-.preview-controls-strip strong { color: #facc15; }
+      <div style="max-width:340px; margin:20px auto 0;">
+        <button id="host-start-btn" class="btn-game-yellow hidden">START SPILLET NU 🎭</button>
+        <p id="guest-wait-msg" class="game-sub-info hidden">Venter på at lobby-leaderen starter spillet...</p>
+      </div>
+    </div>
+  </section>
 
-/* Højre side */
-.game-hero-right { max-width: 440px; }
-.field-block { margin-bottom: 16px; }
-.two-col-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
+  <!-- SKÆRM 3: 3D SPILVERDEN + HUD (100% BEVARET TIL DIN ORIGINALE hide.js) -->
+  <div id="game-container" class="hidden">
+    <canvas id="hide-canvas"></canvas>
 
-.game-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.9);
-  margin-bottom: 6px;
-}
+    <!-- ROLLE-INTRO BANNER VED START -->
+    <div id="role-intro-card" class="role-intro-card hidden">
+      <div id="intro-role-tag" class="intro-tag">DIN ROLLE</div>
+      <h2 id="intro-role-title">DU ER HIDER</h2>
+      <p id="intro-role-desc">Gå rundt som en almindelig borger, snig dig hen til de 3 datatårne og løs hack-opgaven. Alarmen går først 5 sek. efter et hack!</p>
+    </div>
 
-.game-section-heading {
-  font-size: 24px;
-  font-weight: 900;
-  margin: 8px 0 12px;
-  color: #ffffff;
-}
+    <!-- TOP HUD -->
+    <div class="hide-hud-top">
+      <div class="hud-pill role-pill" id="hud-role-badge">ROLLE: ---</div>
+      <div class="hud-pill timer-pill" id="hud-timer">02:30</div>
+      <div class="hud-pill objective-pill" id="hud-objectives">📡 HACKEDE TÅRNE: 0 / 3</div>
+      <div class="hud-pill map-pill"><span id="hud-map-name">BYTORVET</span> · KODE: <span id="hud-code">----</span></div>
+    </div>
 
-.game-input, .game-select {
-  width: 100%;
-  padding: 13px 16px;
-  border-radius: 12px;
-  border: 2px solid transparent;
-  background: #ffffff;
-  color: #141414;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  outline: none;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
-}
-.game-input:focus, .game-select:focus { border-color: #facc15; }
+    <div id="alert-banner" class="alert-banner hidden"></div>
 
-.btn-game-yellow {
-  width: 100%;
-  padding: 15px 22px;
-  border-radius: 14px;
-  border: none;
-  border-bottom: 4px solid #ca8a04;
-  background: #facc15;
-  color: #141414;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25);
-  transition: transform 0.14s ease, background 0.14s ease;
-}
-.btn-game-yellow:hover:not(:disabled) {
-  background: #fde047;
-  transform: translateY(-2px);
-}
-.btn-game-yellow:disabled { opacity: 0.45; cursor: not-allowed; }
+    <!-- HACK TASK MODAL (AMONG US STYLE MINI-GAME FOR HIDERS) -->
+    <div id="hack-task-modal" class="task-overlay hidden">
+      <div class="task-window">
+        <div class="task-header">
+          <span class="task-badge">📡 DATATÅRN SIKKERHEDSSYSTEM</span>
+          <button type="button" id="close-task-btn" class="task-close-btn" title="Afbryd hack">✕</button>
+        </div>
+        <h3 id="task-title">LØS OPGAVEN FOR AT HACKE TÅRNET</h3>
+        <p id="task-subtitle" class="task-sub">Pas på om Hunteren nærmer sig!</p>
 
-.btn-game-white {
-  padding: 13px 24px;
-  border-radius: 12px;
-  border: none;
-  border-bottom: 4px solid #cbd5e1;
-  background: #ffffff;
-  color: #141414;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
-}
-.btn-game-white:hover { transform: translateY(-2px); }
+        <!-- TASK 1: FORBIND LEDNINGER -->
+        <div id="task-wires" class="task-body hidden">
+          <div class="wires-arena">
+            <div id="wires-left" class="wire-col"></div>
+            <div class="wire-middle-status" id="wire-status-txt">Vælg en farve til venstre...</div>
+            <div id="wires-right" class="wire-col"></div>
+          </div>
+        </div>
 
-.btn-game-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
+        <!-- TASK 2: TAST ADGANGSKODE -->
+        <div id="task-keypad" class="task-body hidden">
+          <div class="keypad-target-box">KODE: <strong id="keypad-target-code">----</strong></div>
+          <div class="keypad-entered-box" id="keypad-entered-display">_ _ _ _</div>
+          <div class="keypad-grid" id="keypad-buttons"></div>
+        </div>
 
-.game-divider {
-  border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  margin: 22px 0 16px;
-}
+        <!-- TASK 3: TIMING CALIBRATION -->
+        <div id="task-timing" class="task-body hidden">
+          <div class="timing-stage-label">LÅS <span id="timing-hits">0</span> / 2</div>
+          <div class="timing-bar">
+            <div id="timing-zone" class="timing-zone"></div>
+            <div id="timing-cursor" class="timing-cursor"></div>
+          </div>
+          <button type="button" id="timing-stop-btn" class="btn-game-yellow" style="margin-top:16px;">LÅS SIGNAL NU</button>
+        </div>
+      </div>
+    </div>
 
-.game-join-row { display: flex; gap: 10px; }
+    <!-- BUND HUD -->
+    <div class="hide-hud-bottom">
+      <div id="hunter-controls-hud" class="hud-bottom-box hidden">
+        <span class="ammo-badge">🎯 PATRONER: <strong id="hud-ammo">3 / 3</strong></span>
+        <span class="hint-txt">Venstreklik: Skyd · Hold Højreklik: Zoom ind · ESC: Pause</span>
+      </div>
 
-.game-code-input {
-  width: 145px;
-  padding: 13px 14px;
-  border-radius: 12px;
-  border: 2px solid transparent;
-  background: #ffffff;
-  color: #141414;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 900;
-  text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.22em;
-  outline: none;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
-}
+      <div id="hider-controls-hud" class="hud-bottom-box hidden">
+        <span class="hider-badge" id="hud-hider-status">🟢 SKJULT I MÆNGDEN</span>
+        <span class="smoke-badge" id="hud-smoke-status">💨 RØGBOMBE: KLAR (SPACE)</span>
+        <span class="hint-txt" id="hud-hider-hint">WASD: Gå · Gå hen til et tårn og tryk E for at hacke</span>
+      </div>
+    </div>
 
-.game-error { color: #fecaca; font-weight: 800; font-size: 13px; margin-top: 10px; }
+    <!-- PAUSE OVERLAY (ESC) -->
+    <div id="pause-overlay" class="lock-overlay hidden">
+      <div class="lock-box">
+        <h2>PAUSE</h2>
+        <p>Tryk på knappen nedenfor for at vende tilbage til spillet eller afslutte.</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button id="resume-btn" class="btn-game-yellow">FORTSÆT SPIL</button>
+          <button onclick="location.href='index.html'" class="btn-game-white" style="width:100%;">← TILBAGE TIL MENU</button>
+        </div>
+      </div>
+    </div>
 
-/* =========================================================
-   VENTERUM
-   ========================================================= */
-.center-panel {
-  max-width: 720px;
-  margin: 34px auto;
-  padding: 0 16px;
-}
+    <!-- GAME OVER MODAL -->
+    <div id="gameover-modal" class="lock-overlay hidden">
+      <div class="lock-box gameover-box" style="text-align:center;">
+        <p class="game-label" style="text-align:center;">RUNDEN ER SLUT</p>
+        <h2 id="gameover-title" style="font-size:30px; margin:6px 0;">HIDERNE VANDT!</h2>
+        <p id="gameover-reason" style="margin-bottom:14px;"></p>
+        <div id="gameover-roles-list" class="final-standings"></div>
 
-.game-glass-box {
-  background: rgba(11, 24, 84, 0.85);
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  border-radius: 26px;
-  padding: 28px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-}
+        <div id="next-map-host-section" class="next-map-section hidden">
+          <p class="next-map-label">VÆLG NÆSTE MAP FOR AT SPILLE VIDERE:</p>
+          <div class="next-map-grid">
+            <button type="button" class="map-vote-btn" data-map="RANDOM">🎲 Random</button>
+            <button type="button" class="map-vote-btn" data-map="PLAZA">🏙️ Bytorvet</button>
+            <button type="button" class="map-vote-btn" data-map="BAZAR">🏜️ Sandstorm Bazar</button>
+            <button type="button" class="map-vote-btn" data-map="PARK">🌲 Skovparken</button>
+          </div>
+        </div>
 
-.lobby-top-bar { display: flex; justify-content: flex-start; }
+        <p id="next-map-guest-msg" class="game-sub-info hidden" style="margin-top:16px;">
+          Venter på at lobby-leaderen starter næste runde...
+        </p>
 
-.code-display {
-  font-size: 62px;
-  font-weight: 900;
-  letter-spacing: 0.2em;
-  background: #ffffff;
-  color: #141414;
-  display: inline-block;
-  padding: 12px 34px;
-  border-radius: 20px;
-  margin: 12px 0 12px;
-}
+        <button type="button" onclick="location.href='index.html'" class="btn-game-white" style="margin-top:16px; width:100%;">← GÅ TIL MENU</button>
+      </div>
+    </div>
+  </div>
 
-.game-sub-info { font-size: 13.5px; color: rgba(255, 255, 255, 0.8); margin: 0 0 14px; }
-.copy-feedback { font-size: 12.5px; font-weight: 800; color: #facc15; margin-top: 10px; }
+  <script>
+    (function(){
+      const btn = document.querySelector('.nav-toggle');
+      const nav = document.querySelector('.nav');
+      if(!btn || !nav) return;
+      btn.addEventListener('click', () => {
+        const open = nav.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+      });
+    })();
+  </script>
 
-.lobby-players-box {
-  max-width: 460px;
-  margin: 0 auto;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  padding: 16px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-.lobby-players-title {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.78);
-  margin-bottom: 12px;
-}
-.lobby-players-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.lobby-player-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
-}
-.chip-dot { width: 10px; height: 10px; border-radius: 50%; }
-
-/* =========================================================
-   3D ARENA & HUD
-   ========================================================= */
-#game-container {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  background: #0d1117;
-  user-select: none;
-  z-index: 40;
-}
-
-#arena-canvas { width: 100%; height: 100%; display: block; }
-
-#crosshair {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 20;
-}
-.ch-dot { width: 4px; height: 4px; background: #22c55e; border-radius: 50%; }
-.ch-line { position: absolute; background: #22c55e; box-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
-.ch-top { width: 2px; height: 8px; left: 1px; top: -12px; }
-.ch-bottom { width: 2px; height: 8px; left: 1px; top: 8px; }
-.ch-left { width: 8px; height: 2px; top: 1px; left: -12px; }
-.ch-right { width: 8px; height: 2px; top: 1px; left: 8px; }
-
-#hitmarker {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0.5);
-  color: #ef4444;
-  font-size: 26px;
-  font-weight: 900;
-  opacity: 0;
-  transition: opacity 0.08s ease, transform 0.08s ease;
-}
-#hitmarker.active { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
-
-#damage-flash {
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(circle, transparent 48%, rgba(220, 38, 38, 0.6) 100%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-  z-index: 15;
-}
-#damage-flash.active { opacity: 1; }
-
-.arena-hud-top {
-  position: fixed;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  z-index: 25;
-  pointer-events: none;
-  width: min(96vw, 920px);
-}
-.leaderboard-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.score-pill, .hud-mid {
-  background: rgba(15, 19, 26, 0.85);
-  color: #fff;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255,255,255,0.14);
-}
-.score-pill { display: flex; align-items: center; gap: 8px; }
-.score-pill strong {
-  background: #facc15;
-  color: #141414;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 13px;
-}
-.hud-mid { font-size: 10px; letter-spacing: 0.1em; color: rgba(255,255,255,0.9); }
-
-.kill-banner {
-  position: fixed;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(20, 24, 34, 0.94);
-  border: 1px solid #facc15;
-  color: #fff;
-  padding: 8px 20px;
-  border-radius: 999px;
-  font-weight: 900;
-  font-size: 13px;
-  letter-spacing: 0.05em;
-  z-index: 25;
-}
-
-.arena-hud-bottom {
-  position: fixed;
-  bottom: 22px;
-  left: 24px;
-  right: 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 14px;
-  z-index: 25;
-  pointer-events: none;
-}
-.hp-box, .weapon-hud-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(15, 19, 26, 0.88);
-  padding: 12px 18px;
-  border-radius: 18px;
-  border: 1px solid rgba(255,255,255,0.14);
-  color: #fff;
-}
-.hp-label { font-size: 12px; font-weight: 900; color: #9ca3af; }
-.hp-bar-bg {
-  width: 170px;
-  height: 14px;
-  background: rgba(255,255,255,0.15);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.hp-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #22c55e, #4ade80);
-  transition: width 0.12s ease;
-}
-.hp-number { font-size: 20px; font-weight: 900; min-width: 38px; text-align: right; }
-
-.weapon-badge {
-  background: #facc15;
-  color: #141414;
-  font-weight: 900;
-  font-size: 13px;
-  padding: 5px 12px;
-  border-radius: 10px;
-  letter-spacing: 0.06em;
-}
-.grenade-badge { font-size: 13px; font-weight: 800; color: #e5e7eb; }
-
-.controls-hint {
-  background: rgba(15, 19, 26, 0.78);
-  color: rgba(255,255,255,0.85);
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.lock-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 12, 18, 0.82);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 50;
-}
-#gameover-modal { z-index: 60; }
-
-.lock-box {
-  background: rgba(11, 24, 84, 0.96);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  max-width: 480px;
-  width: 100%;
-  padding: 30px;
-  border-radius: 26px;
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.55);
-}
-.gameover-box { max-width: 540px; }
-.lock-box h2 { margin: 0 0 10px; font-size: 24px; font-weight: 900; color: #ffffff; }
-.lock-box p { font-size: 13px; color: rgba(255,255,255,0.85); line-height: 1.6; margin-bottom: 18px; }
-
-.final-standings {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-}
-.standing-row {
-  display: flex;
-  justify-content: space-between;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  padding: 10px 16px;
-  border-radius: 12px;
-  font-weight: 800;
-  font-size: 14px;
-}
-
-.next-map-section {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-.next-map-label {
-  font-size: 11px !important;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #facc15 !important;
-  margin-bottom: 12px !important;
-}
-.next-map-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.map-vote-btn {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 12px 10px;
-  border-radius: 14px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-.map-vote-btn:hover {
-  transform: translateY(-2px);
-  background: #facc15;
-  color: #141414;
-}
-
-@media (max-width: 900px) {
-  .game-home-grid { grid-template-columns: 1fr; gap: 28px; }
-  .shooter-preview-box { transform: none; width: 100%; }
-  .next-map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .arena-hud-bottom { flex-direction: column; align-items: flex-start; }
-}
+  <script type="module" src="hide.js"></script>
+</body>
+</html>
