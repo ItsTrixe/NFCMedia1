@@ -193,7 +193,7 @@ function playWinSound() {
 }
 
 // =========================================================================
-// 4. SPIL-TILSTAND, BROWSER-HISTORIK & FORLAD SPIL
+// 4. SPIL-TILSTAND, KATEGORI-CARDS & FORLAD SPIL
 // =========================================================================
 const myId = "p_" + Math.random().toString(36).substring(2, 9);
 let myName = "";
@@ -209,7 +209,6 @@ let renderedRound = 0;
 let lastResultShownRound = 0;
 let lastWrongGuessId = null;
 
-const hubScreen = document.getElementById("hub-screen");
 const lobbyScreen = document.getElementById("lobby-screen");
 const waitingScreen = document.getElementById("waiting-screen");
 const pickScreen = document.getElementById("pick-screen");
@@ -217,75 +216,6 @@ const gameScreen = document.getElementById("game-screen");
 const guessModal = document.getElementById("guess-modal");
 const resultModal = document.getElementById("result-modal");
 const errorMsg = document.getElementById("lobby-error");
-
-function showScreen(screenEl) {
-  [hubScreen, lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach((s) => s.classList.add("hidden"));
-  screenEl.classList.remove("hidden");
-  document.body.classList.toggle("in-match", screenEl === gameScreen);
-}
-
-// Navigation mellem Vælg spil og Hvem er hvem + Browser Tilbage-knap fix
-function openGuessWhoLobby(pushHash = true) {
-  if (pushHash && location.hash !== "#hvem-er-hvem") {
-    history.pushState({ view: "hvem-er-hvem" }, "", "#hvem-er-hvem");
-  }
-  showScreen(lobbyScreen);
-}
-
-function goToGamesHub() {
-  if (location.hash === "#hvem-er-hvem") {
-    history.back();
-  } else {
-    showScreen(hubScreen);
-  }
-}
-
-window.addEventListener("popstate", () => {
-  if (roomCode && currentRoomData && currentRoomData.status !== "abandoned") {
-    leaveMatchAndNotify();
-    return;
-  }
-  if (location.hash === "#hvem-er-hvem") {
-    showScreen(lobbyScreen);
-  } else {
-    showScreen(hubScreen);
-  }
-});
-
-if (location.hash === "#hvem-er-hvem") {
-  showScreen(lobbyScreen);
-}
-
-document.getElementById("select-guesswho-btn").addEventListener("click", () => {
-  openGuessWhoLobby(true);
-});
-
-document.getElementById("back-to-hub-btn").addEventListener("click", () => {
-  goToGamesHub();
-});
-
-async function leaveMatchAndNotify() {
-  isLeavingVoluntarily = true;
-  if (roomCode) {
-    try {
-      await update(ref(db, "rooms/" + roomCode), {
-        status: "abandoned",
-        leftByName: myName || "Din modstander"
-      });
-    } catch (e) {}
-  }
-  location.href = "index.html";
-}
-
-document.getElementById("leave-game-btn").addEventListener("click", () => {
-  leaveMatchAndNotify();
-});
-
-// Gør også Forlad/Annuller-knapperne i venterum, vælg-person og resultat-modal synkroniserede
-document.querySelectorAll("#waiting-screen .btn-ghost, #pick-screen .btn-ghost, #result-modal .btn-ghost").forEach((btn) => {
-  btn.removeAttribute("onclick");
-  btn.addEventListener("click", () => leaveMatchAndNotify());
-});
 
 function createFallbackAvatar(name) {
   const initial = (name || "?").charAt(0).toUpperCase();
@@ -302,6 +232,90 @@ function attachFallbackOnError(imgEl, personName) {
     imgEl.src = createFallbackAvatar(personName);
   };
 }
+
+function showScreen(screenEl) {
+  [lobbyScreen, waitingScreen, pickScreen, gameScreen].forEach((s) => s.classList.add("hidden"));
+  screenEl.classList.remove("hidden");
+  document.body.classList.toggle("in-match", screenEl === gameScreen);
+}
+
+// Udfyld de 4 visuelle kategori-kort + 3D mini-bræt previewet til venstre
+function initHomeMenuVisuals() {
+  const categories = ["YOUTUBERE", "MUSIKERE", "PERSONLIG", "RANDOM"];
+  categories.forEach((catKey) => {
+    const pool = getPoolForCategory(catKey);
+    const countEl = document.getElementById(`count-${catKey}`);
+    if (countEl) countEl.textContent = `${pool.length} personer`;
+
+    const thumbsEl = document.getElementById(`thumbs-${catKey}`);
+    if (thumbsEl) {
+      thumbsEl.innerHTML = "";
+      pool.slice(0, 4).forEach((p) => {
+        const img = document.createElement("img");
+        img.src = p.img;
+        img.alt = p.name;
+        attachFallbackOnError(img, p.name);
+        thumbsEl.appendChild(img);
+      });
+    }
+  });
+
+  renderPreviewBoard("YOUTUBERE");
+
+  document.querySelectorAll(".cat-tile").forEach((tile) => {
+    tile.addEventListener("click", () => {
+      document.querySelectorAll(".cat-tile").forEach((t) => t.classList.remove("active"));
+      tile.classList.add("active");
+      const cat = tile.dataset.cat;
+      document.getElementById("setting-category").value = cat;
+      renderPreviewBoard(cat);
+      playFlipSound(false);
+    });
+  });
+}
+
+function renderPreviewBoard(catKey) {
+  const grid = document.getElementById("preview-board-grid");
+  if (!grid) return;
+  const pool = getPoolForCategory(catKey).slice(0, 8);
+  grid.innerHTML = "";
+  pool.forEach((p) => {
+    const card = document.createElement("div");
+    card.className = "preview-mini-card";
+    card.innerHTML = `
+      <img src="${p.img}" alt="${p.name}">
+      <span>${p.name}</span>
+    `;
+    attachFallbackOnError(card.querySelector("img"), p.name);
+    grid.appendChild(card);
+  });
+}
+
+initHomeMenuVisuals();
+
+async function leaveMatchAndNotify() {
+  isLeavingVoluntarily = true;
+  if (roomCode) {
+    try {
+      await update(ref(db, "rooms/" + roomCode), {
+        status: "abandoned",
+        leftByName: myName || "Din modstander"
+      });
+    } catch (e) {}
+  }
+  location.href = "index.html";
+}
+
+document.getElementById("leave-game-btn").addEventListener("click", leaveMatchAndNotify);
+document.getElementById("cancel-waiting-btn").addEventListener("click", leaveMatchAndNotify);
+document.getElementById("leave-pick-btn").addEventListener("click", leaveMatchAndNotify);
+document.getElementById("leave-result-btn").addEventListener("click", leaveMatchAndNotify);
+
+window.addEventListener("popstate", () => {
+  if (roomCode && currentRoomData && currentRoomData.status !== "abandoned") {
+    leaveMatchAndNotify();
+  }
+});
 
 function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -349,7 +363,7 @@ document.getElementById("create-btn").addEventListener("click", async () => {
 
   document.getElementById("display-room-code").textContent = roomCode;
   const catLabel = CATEGORY_LABELS[category] || category;
-  document.getElementById("waiting-settings-info").textContent = `${catLabel} · ${charCount} brikker`;
+  document.getElementById("waiting-settings-info").textContent = `${catLabel} · ${charCount} personer`;
 
   showScreen(waitingScreen);
   listenToRoom(roomCode);
@@ -428,7 +442,6 @@ function listenToRoom(code) {
     if (!data) return;
     currentRoomData = data;
 
-    // Hvis modstanderen forlader spillet eller lukker fanen -> smid også den anden spiller tilbage til menuen!
     if (data.status === "abandoned") {
       if (!isLeavingVoluntarily) {
         alert(`${data.leftByName || "Din modstander"} forlod spillet.`);
@@ -604,7 +617,6 @@ function updateGameHUD(data) {
 
 function renderBoards(data) {
   const count = activeCharacters.length;
-  // 5 kolonner ved 10 brikker (5x2), 10 kolonner ved 20 brikker (10x2) og 30 brikker (10x3) -> alle får samme høje portrætformat!
   const cols = count <= 10 ? 5 : 10;
 
   const myGrid = document.getElementById("my-board-grid");
