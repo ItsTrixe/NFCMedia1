@@ -2,11 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, set, get, update, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // =========================================================================
-// 1. HER TILFØJER DU SELV PERSONER TIL HVER KATEGORI!
-//    - Læg billederne i mapperne:
-//        play/billeder/youtubere/
-//        play/billeder/musikere/
-//        play/billeder/personlig/
+// 1. KATEGORIER & KARAKTERER
 // =========================================================================
 const CATEGORY_LABELS = {
   RANDOM: "🎲 Random (Alle)",
@@ -42,13 +38,11 @@ const CHARACTER_CATEGORIES = {
       { name: "Albert Dyrelund", img: "albertdyrelund.jpg" },
       { name: "Tristannfc", img: "tristannfc.jpg" },
       { name: "Stupidaagaards", img: "stupidaagaards.jpg" },
-      { name: "Håb", img: "håb.jpg" },
-      { name: "Matraws", img: "matraws.jpg" },
-      { name: "Max Münster", img: "maxmunster.jpg" },
+      { name: "Håb", img: "haab.jpg" },
+      { name: "idk", img: "idk.jpg" },
       { name: "Guldborg", img: "guldborg.jpg" },
-      { name: "idk", img: "idk.jpg" },
-      { name: "idk", img: "idk.jpg" },
-      { name: "idk", img: "idk.jpg" },
+      { name: "Matraws", img: "matraws.jpg" },
+      { name: "Max Münster", img: "maxmunster.jpg" }
     ]
   },
 
@@ -233,6 +227,12 @@ document.getElementById("back-to-hub-btn").addEventListener("click", () => {
   hubScreen.classList.remove("hidden");
 });
 
+document.getElementById("leave-game-btn").addEventListener("click", () => {
+  if (confirm("Vil du forlade spillet og gå tilbage til menuen?")) {
+    location.href = "index.html";
+  }
+});
+
 function createFallbackAvatar(name) {
   const initial = (name || "?").charAt(0).toUpperCase();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
@@ -272,14 +272,13 @@ function showScreen(screenEl) {
 }
 
 // =========================================================================
-// 5. OPRET & JOIN LOBBY
+// 5. OPRET & JOIN LOBBY (FRIE RUNDER)
 // =========================================================================
 document.getElementById("create-btn").addEventListener("click", async () => {
   errorMsg.textContent = "";
   myName = document.getElementById("player-name").value.trim() || "Spiller 1";
   const category = document.getElementById("setting-category").value;
   const charCount = Number(document.getElementById("setting-count").value);
-  const totalRounds = Number(document.getElementById("setting-rounds").value);
 
   roomCode = generateRoomCode();
   myRole = "p1";
@@ -289,7 +288,7 @@ document.getElementById("create-btn").addEventListener("click", async () => {
     status: "waiting",
     round: 1,
     turn: "p1",
-    settings: { category, charCount, totalRounds },
+    settings: { category, charCount, totalRounds: 99 },
     players: {
       p1: { id: myId, name: myName, score: 0, secretId: null, remaining: charCount, eliminatedIds: [] }
     }
@@ -299,8 +298,7 @@ document.getElementById("create-btn").addEventListener("click", async () => {
 
   document.getElementById("display-room-code").textContent = roomCode;
   const catLabel = CATEGORY_LABELS[category] || category;
-  const roundsLabel = totalRounds === 99 ? "Frie runder" : `Bedst af ${totalRounds}`;
-  document.getElementById("waiting-settings-info").textContent = `${catLabel} · ${charCount} personer · ${roundsLabel}`;
+  document.getElementById("waiting-settings-info").textContent = `${catLabel} · ${charCount} brikker`;
 
   showScreen(waitingScreen);
   listenToRoom(roomCode);
@@ -488,13 +486,11 @@ function updateGameHUD(data) {
   document.getElementById("hud-p2-name").textContent = p2.name;
   document.getElementById("hud-p2-score").textContent = p2.score;
 
-  const totalR = data.settings.totalRounds;
-  document.getElementById("hud-round-label").textContent =
-    totalR === 99 ? `RUNDE ${data.round}` : `RUNDE ${data.round} AF ${totalR}`;
+  document.getElementById("hud-round-label").textContent = `RUNDE ${data.round}`;
   document.getElementById("hud-room-code").textContent = roomCode;
 
   document.getElementById("opponent-remaining-badge").textContent =
-    `${opp.name} har ${opp.remaining} brikker tilbage`;
+    `${opp.name}: ${opp.remaining} tilbage`;
 
   const banner = document.getElementById("turn-banner");
   const statusLabel = document.getElementById("turn-status-label");
@@ -540,7 +536,6 @@ function updateGameHUD(data) {
 
 function renderBoards(data) {
   const count = activeCharacters.length;
-  // Klassisk portræt-layout: 5 kolonner (10 kort), 7 kolonner (20 kort), 10 kolonner (30 kort = 3 rækker!)
   const cols = count <= 10 ? 5 : count <= 21 ? 7 : 10;
 
   const myGrid = document.getElementById("my-board-grid");
@@ -701,13 +696,10 @@ document.getElementById("confirm-guess-btn").addEventListener("click", async () 
   }
 
   const newScore = currentRoomData.players[myRole].score + 1;
-  const totalRounds = currentRoomData.settings.totalRounds;
-  const winsNeeded = totalRounds === 99 ? 999 : Math.ceil(totalRounds / 2);
-  const isMatchOver = newScore >= winsNeeded || currentRoomData.round >= totalRounds;
 
   const updates = {};
   updates[`players/${myRole}/score`] = newScore;
-  updates["status"] = isMatchOver ? "match_over" : "round_over";
+  updates["status"] = "round_over";
   updates["wrongGuessNotice"] = null;
   updates["lastResult"] = {
     guesserName: currentRoomData.players[myRole].name,
@@ -724,12 +716,11 @@ function showResultModal(data) {
   playWinSound();
   const res = data.lastResult;
   const iWon = res.winnerRole === myRole;
-  const isMatchOver = data.status === "match_over";
 
-  document.getElementById("result-subtitle").textContent = isMatchOver ? "KAMPEN ER AFGJORT!" : `RUNDE ${data.round} SLUT`;
+  document.getElementById("result-subtitle").textContent = `RUNDE ${data.round} SLUT`;
   document.getElementById("result-title").textContent = iWon
-    ? (isMatchOver ? "🏆 DU VANDT KAMPEN!" : "🎉 DU VANDT RUNDEN!")
-    : (isMatchOver ? "💀 DU TABTE KAMPEN" : "😬 DU TABTE RUNDEN");
+    ? "🎉 DU VANDT RUNDEN!"
+    : "😬 DU TABTE RUNDEN";
 
   document.getElementById("result-details").textContent =
     `${res.guesserName} gættede rigtigt på ${res.actualName}!`;
@@ -742,21 +733,14 @@ function showResultModal(data) {
   const nextControls = document.getElementById("next-round-controls");
   const nextBtn = document.getElementById("next-round-btn");
   const waitMsg = document.getElementById("waiting-host-next-msg");
-  const backBtn = document.getElementById("back-to-lobby-btn");
 
-  if (isMatchOver) {
-    nextControls.classList.add("hidden");
-    backBtn.classList.remove("hidden");
+  nextControls.classList.remove("hidden");
+  if (myRole === "p1") {
+    nextBtn.classList.remove("hidden");
+    waitMsg.classList.add("hidden");
   } else {
-    nextControls.classList.remove("hidden");
-    backBtn.classList.add("hidden");
-    if (myRole === "p1") {
-      nextBtn.classList.remove("hidden");
-      waitMsg.classList.add("hidden");
-    } else {
-      nextBtn.classList.add("hidden");
-      waitMsg.classList.remove("hidden");
-    }
+    nextBtn.classList.add("hidden");
+    waitMsg.classList.remove("hidden");
   }
 
   resultModal.classList.remove("hidden");
