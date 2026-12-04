@@ -2,195 +2,241 @@
 <html lang="da">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>3D Arena Shooter · NFCMedia Play</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Arena Shooter · NFCMedia Play</title>
   <link rel="icon" href="../../assets/favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css" />
   <link rel="stylesheet" href="shooter.css" />
 </head>
-<body>
-  <header id="main-header" class="site-header">
+<body class="shooter-body">
+  <header class="site-header" id="site-header">
     <div class="container header-inner">
       <a class="brand" href="../../index.html">NFCMEDIA.DK</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Menu">☰</button>
       <nav class="nav">
-        <a href="../index.html">← ALLE SPIL</a>
-        <a href="index.html" class="active">3D SHOOTER</a>
+        <a href="../../index.html">HOME</a>
+        <a href="../../videoer.html">VIDEOER</a>
+        <a href="../../billeder.html">BILLEDER</a>
+        <a href="../index.html" class="active">PLAY</a>
       </nav>
     </div>
   </header>
 
-  <!-- SKÆRM 1: LOBBY START -->
-  <main id="lobby-screen" class="lobby-container">
-    <div class="shooter-card">
-      <p class="lead" style="text-align:center;">NFCMEDIA ARENA · LOW-POLY MULTIPLAYER FPS (2–6 SPILLERE)</p>
-      <h1 class="shooter-title">3D ARENA SHOOTER</h1>
-      <p class="sub-text">WASD: Løb · SPACE: Hop · HOLD VENSTREKLIK: Skyd · G / HØJREKLIK: Granat</p>
-
-      <div class="input-group">
-        <label for="player-name">DIT SPILLERNAVN</label>
-        <input type="text" id="player-name" placeholder="F.eks. Tristan" maxlength="16" />
+  <!-- SKÆRM 1: GAME-STYLE STARTMENU -->
+  <main id="lobby-screen" class="game-home-wrapper">
+    <div class="game-switcher-wrap">
+      <div class="game-switcher-pill">
+        <a href="../index.html" class="switcher-tab">Hvem er hvem?</a>
+        <button type="button" class="switcher-tab active">Arena Shooter</button>
+        <a href="../hide/index.html" class="switcher-tab">Shadow Crowd</a>
       </div>
+    </div>
 
-      <div class="lobby-grid">
-        <div class="action-box">
-          <h3>OPRET ARENA</h3>
-          <p>Vælg map og antal kills før start.</p>
+    <div class="game-home-grid">
+      <!-- VENSTRE SIDE: TITEL + 3D ARENA PREVIEW -->
+      <div class="game-hero-left">
+        <h1 class="hero-game-title">Arena<br>Shooter</h1>
 
-          <div class="settings-two-col">
-            <div class="setting-row">
-              <label for="setting-map">VÆLG MAP</label>
-              <select id="setting-map">
-                <option value="RANDOM" selected>🎲 Random Map</option>
-                <option value="BAZAR">🏜️ Sandstorm Bazar</option>
-                <option value="WAREHOUSE">🏭 Lagerhallen</option>
-                <option value="CITY">🏙️ Bygaden</option>
-                <option value="ORANGE">🏗️ Orange Anlæg</option>
-                <option value="FOREST">🌲 Skov-Outpost</option>
-              </select>
+        <div class="shooter-preview-box">
+          <div class="preview-arena-stage">
+            <div class="preview-badge-live">3D FPS · 2–6 SPILLERE</div>
+            <div class="preview-crosshair">+</div>
+            <div class="preview-pillars">
+              <div class="p-block b1"></div>
+              <div class="p-block b2"></div>
+              <div class="p-block b3"></div>
             </div>
-
-            <div class="setting-row">
-              <label for="setting-kills">ANTAL KILLS</label>
-              <select id="setting-kills">
-                <option value="5">Først til 5 kills</option>
-                <option value="10" selected>Først til 10 kills</option>
-                <option value="15">Først til 15 kills</option>
-                <option value="25">Først til 25 kills</option>
-              </select>
+            <div class="preview-weapon-bar">
+              <span>🔫 Rifle</span>
+              <span>⚡ Plasma</span>
+              <span>🎯 Sniper</span>
             </div>
           </div>
-
-          <button id="create-btn" class="btn-primary">OPRET LOBBY</button>
-        </div>
-
-        <div class="divider-txt">ELLER</div>
-
-        <div class="action-box">
-          <h3>JOIN ARENA</h3>
-          <p>Indtast den 4-tegns kode fra din ven.</p>
-          <div class="join-row">
-            <input type="text" id="room-code-input" placeholder="KODE" maxlength="4" />
-            <button id="join-btn" class="btn-secondary">JOIN</button>
+          <div class="preview-controls-strip">
+            <span><strong>WASD</strong> Bevæg</span>
+            <span><strong>SHIFT</strong> Sprint</span>
+            <span><strong>KLIK</strong> Skyd</span>
+            <span><strong>1-3</strong> Våben</span>
           </div>
         </div>
       </div>
-      <p id="lobby-error" class="error-msg"></p>
+
+      <!-- HØJRE SIDE: NAVN, OPRET & JOIN -->
+      <div class="game-hero-right">
+        <div class="field-block">
+          <label for="player-name" class="game-label">Dit navn</label>
+          <input type="text" id="player-name" class="game-input" placeholder="Skriv dit navn" maxlength="16" />
+        </div>
+
+        <h2 class="game-section-heading">Nyt spil</h2>
+
+        <div class="two-col-fields">
+          <div class="field-block">
+            <label for="setting-map" class="game-label">Arena</label>
+            <select id="setting-map" class="game-select">
+              <option value="RANDOM" selected>🎲 Random</option>
+              <option value="CYBER">🏙️ Cyber Arena</option>
+              <option value="DESERT">🏜️ Ørken Fort</option>
+              <option value="FOREST">🌲 Skovbase</option>
+            </select>
+          </div>
+
+          <div class="field-block">
+            <label for="setting-kills" class="game-label">Mål (Kills)</label>
+            <select id="setting-kills" class="game-select">
+              <option value="5">5 kills</option>
+              <option value="10" selected>10 kills</option>
+              <option value="15">15 kills</option>
+              <option value="20">20 kills</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="create-btn" class="btn-game-yellow">Opret spil</button>
+
+        <hr class="game-divider" />
+
+        <h2 class="game-section-heading">Har du en kode?</h2>
+        <div class="game-join-row">
+          <input type="text" id="room-code-input" class="game-code-input" placeholder="ABCD" maxlength="4" />
+          <button id="join-btn" class="btn-game-white">Deltag</button>
+        </div>
+
+        <p id="lobby-error" class="game-error"></p>
+      </div>
     </div>
   </main>
 
   <!-- SKÆRM 2: VENTERUM -->
-  <section id="waiting-screen" class="lobby-container hidden">
-    <div class="shooter-card" style="text-align:center;">
-      <p class="lead">ARENA LOBBY · KLAR TIL KAMP</p>
-      <h2>DEL DENNE ARENA-KODE MED JERES VENNER:</h2>
+  <section id="waiting-screen" class="center-panel hidden">
+    <div class="game-glass-box" style="text-align:center;">
+      <div class="lobby-top-bar">
+        <button onclick="location.href='index.html'" class="btn-game-ghost">✕ Annuller</button>
+      </div>
+      <p class="game-label" style="text-align:center; margin-top:8px;">Del lobbykoden (2–6 spillere)</p>
       <div class="code-display" id="display-room-code">----</div>
-      <p id="waiting-rules-info" class="sub-text" style="margin-bottom:14px;"></p>
+      <p id="waiting-settings-info" class="game-sub-info"></p>
 
-      <div style="margin-bottom:20px;">
-        <button id="copy-code-btn" class="btn-secondary">KOPIER KODE</button>
-        <p id="copy-feedback" class="copy-feedback"></p>
+      <div id="waiting-players-list" class="waiting-players-box"></div>
+
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:16px;">
+        <button id="copy-link-btn" class="btn-game-white">Kopier kode</button>
+        <button id="start-match-btn" class="btn-game-yellow" style="width:auto;" disabled>Start kamp ➔</button>
+      </div>
+      <p id="waiting-hint" class="game-sub-info" style="margin-top:10px;">Venter på mindst 2 spillere...</p>
+      <p id="copy-feedback" class="copy-feedback"></p>
+    </div>
+  </section>
+
+  <!-- SKÆRM 3: 3D ARENA VIEWPORT -->
+  <section id="game-screen" class="arena-fullscreen hidden">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hit-flash" class="hit-flash hidden"></div>
+
+    <div id="lock-overlay" class="lock-overlay">
+      <div class="lock-box">
+        <h2>KLIK FOR AT SPILLE</h2>
+        <p><strong>WASD</strong> Bevæg  ·  <strong>SPACE</strong> Hop  ·  <strong>SHIFT</strong> Sprint</p>
+        <p><strong>MUS</strong> Sigt  ·  <strong>VENSTRE KLIK</strong> Skyd  ·  <strong>1 / 2 / 3</strong> Skift våben</p>
+        <button id="resume-lock-btn" class="btn-game-yellow" style="max-width:240px; margin:14px auto 0;">LÅS MUS & KÆMP</button>
+      </div>
+    </div>
+
+    <div class="fps-hud">
+      <div class="fps-top-bar">
+        <div id="live-leaderboard" class="live-leaderboard"></div>
+
+        <div class="hud-center-info">
+          <span id="hud-goal-label">FØRST TIL 10 KILLS</span>
+          <span class="hud-sep">·</span>
+          <span id="hud-map-label">CYBER ARENA</span>
+          <span class="hud-sep">·</span>
+          <span id="hud-room-label">----</span>
+        </div>
+
+        <div class="hud-right-controls">
+          <button id="sound-toggle-btn" class="hud-icon-btn" title="Lyd til/fra">🔊</button>
+          <button id="leave-game-btn" class="hud-icon-btn leave-btn">✕ Forlad</button>
+        </div>
       </div>
 
-      <div class="lobby-players-box">
-        <div class="lobby-players-title">SPILLERE I LOBBYEN (<span id="lobby-player-count">1</span>/6)</div>
-        <div id="lobby-players-list" class="lobby-players-list"></div>
+      <div id="killfeed" class="killfeed"></div>
+
+      <div id="crosshair" class="crosshair">
+        <span class="ch-line ch-top"></span>
+        <span class="ch-line ch-bottom"></span>
+        <span class="ch-line ch-left"></span>
+        <span class="ch-line ch-right"></span>
+        <span class="ch-dot"></span>
       </div>
 
-      <div style="max-width:340px; margin:20px auto 0;">
-        <button id="host-start-btn" class="btn-primary hidden">START KAMPEN NU 🔫</button>
-        <p id="guest-wait-msg" class="sub-text hidden">Venter på at lobby-leaderen starter kampen...</p>
+      <div id="hitmarker" class="hitmarker hidden">✕</div>
+
+      <div id="death-banner" class="death-banner hidden">
+        <h2>DU BLEV ELIMINERET!</h2>
+        <p id="death-killer-text">Dræbt af modstander</p>
+        <p class="respawn-timer">Respawner om <span id="respawn-countdown">3</span>...</p>
+      </div>
+
+      <div class="fps-bottom-bar">
+        <div class="health-panel">
+          <div class="health-label">HP <strong id="hp-value">100</strong></div>
+          <div class="health-bar-bg">
+            <div id="hp-bar-fill" class="health-bar-fill" style="width:100%;"></div>
+          </div>
+        </div>
+
+        <div class="weapon-selector">
+          <div class="weapon-slot active" data-weapon="0">
+            <span class="w-key">1</span>
+            <span class="w-name">PULSE RIFLE</span>
+          </div>
+          <div class="weapon-slot" data-weapon="1">
+            <span class="w-key">2</span>
+            <span class="w-name">PLASMA SHOTGUN</span>
+          </div>
+          <div class="weapon-slot" data-weapon="2">
+            <span class="w-key">3</span>
+            <span class="w-name">RAIL SNIPER</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameover-modal" class="modal hidden">
+      <div class="game-glass-box modal-box" style="text-align:center;">
+        <p class="game-label" style="text-align:center;">KAMP SLUT</p>
+        <h2 id="winner-title" style="font-size:32px; margin:8px 0; color:#fff;">VINDER!</h2>
+        <div id="final-standings" class="final-standings"></div>
+        <button onclick="location.href='index.html'" class="btn-game-yellow" style="margin-top:18px;">TILBAGE TIL MENU</button>
       </div>
     </div>
   </section>
 
-  <!-- SKÆRM 3: 3D SPILVERDEN + HUD -->
-  <div id="game-container" class="hidden">
-    <canvas id="arena-canvas"></canvas>
+  <script>
+    (function(){
+      const btn = document.querySelector('.nav-toggle');
+      const nav = document.querySelector('.nav');
+      if(!btn || !nav) return;
+      btn.addEventListener('click', () => {
+        const open = nav.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+      });
+    })();
+  </script>
 
-    <!-- SIGTEKORN & HITMARKER -->
-    <div id="crosshair">
-      <div class="ch-line ch-top"></div>
-      <div class="ch-line ch-bottom"></div>
-      <div class="ch-line ch-left"></div>
-      <div class="ch-line ch-right"></div>
-      <div class="ch-dot"></div>
-      <div id="hitmarker">✕</div>
-    </div>
-
-    <div id="damage-flash"></div>
-
-    <!-- TOP SCOREBOARD HUD -->
-    <div class="arena-hud-top">
-      <div id="hud-leaderboard" class="leaderboard-strip"></div>
-      <div class="hud-mid">
-        <span id="hud-map-name">MAP</span> · FØRST TIL <span id="hud-target-kills">10</span> · KODE: <span id="hud-code">----</span>
-      </div>
-    </div>
-
-    <div id="kill-banner" class="kill-banner hidden"></div>
-
-    <!-- BUND HUD -->
-    <div class="arena-hud-bottom">
-      <div class="hp-box">
-        <span class="hp-label">HP</span>
-        <div class="hp-bar-bg">
-          <div id="hp-bar-fill" class="hp-bar-fill" style="width:100%;"></div>
-        </div>
-        <span id="hp-number" class="hp-number">100</span>
-      </div>
-
-      <div class="weapon-hud-box">
-        <div class="weapon-badge" id="hud-weapon-name">ASSAULT RIFLE</div>
-        <div class="grenade-badge">💣 <span id="hud-grenades">2</span> (G / Højreklik)</div>
-      </div>
-
-      <div class="controls-hint">WASD: Løb · SPACE: Hop · HOLD KLIK: Skyd · ESC: Pause / Menu</div>
-    </div>
-
-    <!-- PAUSE / START OVERLAY -->
-    <div id="pointer-lock-overlay" class="lock-overlay">
-      <div class="lock-box">
-        <h2 id="lock-overlay-title">KLAR TIL KAMP</h2>
-        <p><strong>WASD</strong>: Bevæg · <strong>SPACE</strong>: Hop · <strong>Hold Venstreklik</strong>: Skyd · <strong>G / Højreklik</strong>: Kast granat.</p>
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          <button id="start-lock-btn" class="btn-primary">START / FORTSÆT KAMP</button>
-          <button onclick="location.href='../index.html'" class="btn-secondary" style="width:100%;">← TILBAGE TIL MENU</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- KAMP SLUT MODAL MED MAP-VÆLGER TIL NÆSTE RUNDE -->
-    <div id="gameover-modal" class="lock-overlay hidden">
-      <div class="lock-box gameover-box" style="text-align:center;">
-        <p class="lead">KAMPEN ER AFGJORT</p>
-        <h2 id="gameover-title" style="font-size:30px; margin:6px 0;">DU VANDT! 🏆</h2>
-        <div id="gameover-score" class="final-standings"></div>
-
-        <!-- HOST KAN VÆLGE NÆSTE MAP DIREKTE -->
-        <div id="next-map-host-section" class="next-map-section hidden">
-          <p class="next-map-label">VÆLG NÆSTE MAP FOR AT SPILLE VIDERE:</p>
-          <div class="next-map-grid">
-            <button type="button" class="map-vote-btn" data-map="RANDOM">🎲 Random</button>
-            <button type="button" class="map-vote-btn" data-map="BAZAR">🏜️ Sandstorm Bazar</button>
-            <button type="button" class="map-vote-btn" data-map="WAREHOUSE">🏭 Lagerhallen</button>
-            <button type="button" class="map-vote-btn" data-map="CITY">🏙️ Bygaden</button>
-            <button type="button" class="map-vote-btn" data-map="ORANGE">🏗️ Orange Anlæg</button>
-            <button type="button" class="map-vote-btn" data-map="FOREST">🌲 Skov-Outpost</button>
-          </div>
-        </div>
-
-        <p id="next-map-guest-msg" class="sub-text hidden" style="margin-top:16px;">
-          Venter på at lobby-leaderen vælger næste map...
-        </p>
-
-        <button type="button" onclick="location.href='../index.html'" class="btn-secondary" style="margin-top:16px; width:100%;">← GÅ TIL MENU</button>
-      </div>
-    </div>
-  </div>
-
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
   <script type="module" src="shooter.js"></script>
 </body>
 </html>
