@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Vendespil · NFCMedia Play</title>
+  <title>Vendespil 1v1 · NFCMedia Play</title>
   <link rel="icon" href="../../assets/favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +25,7 @@
     </div>
   </header>
 
-  <!-- SKÆRM 1: STARTMENU & KATEGORIVALG -->
+  <!-- SKÆRM 1: STARTMENU & ONLINE LOBBY -->
   <main id="menu-screen" class="game-home-wrapper">
     <div class="game-switcher-wrap">
       <div class="game-switcher-pill">
@@ -38,9 +38,9 @@
     </div>
 
     <div class="game-home-grid">
-      <!-- VENSTRE SIDE: TITEL & VISUELT KATEGORI-PREVIEW -->
+      <!-- VENSTRE SIDE: TITEL & VISUELT PREVIEW -->
       <div class="game-hero-left">
-        <h1 class="hero-game-title">Vende<br>spil</h1>
+        <h1 class="hero-game-title">Vende<br>spil 1v1</h1>
 
         <div class="memory-preview-box">
           <div class="preview-header-row">
@@ -49,17 +49,21 @@
           </div>
           <div class="preview-cards-grid" id="preview-board-grid"></div>
           <div class="preview-controls-strip">
-            <span><strong>MATCH PAR</strong></span>
-            <span><strong>3D-KORT</strong></span>
-            <span><strong>TID & TRÆK</strong></span>
+            <span><strong>✊✌️🖐️ START-DUEL</strong></span>
+            <span><strong>STIK = EKSTRA TUR</strong></span>
+            <span><strong>SMART BLANDING</strong></span>
           </div>
         </div>
       </div>
 
-      <!-- HØJRE SIDE: VÆLG KATEGORI & ANTAL BRIKKER -->
+      <!-- HØJRE SIDE: NAVN, KATEGORI, BRIKKER & OPRET/JOIN -->
       <div class="game-hero-right">
-        <h2 class="game-section-heading">Vælg kategori</h2>
+        <div class="field-block" style="margin-bottom: 16px;">
+          <label for="player-name" class="game-label">Dit navn</label>
+          <input type="text" id="player-name" class="game-input" placeholder="Skriv dit navn her..." maxlength="16" autocomplete="off" />
+        </div>
 
+        <h2 class="game-section-heading">Vælg kategori</h2>
         <div class="cat-grid">
           <button type="button" class="cat-tile active" data-cat="YOUTUBERE">
             <span class="cat-title">📺 YouTubere</span>
@@ -86,8 +90,7 @@
           </button>
         </div>
 
-        <h2 class="game-section-heading" style="margin-top: 22px;">Antal brikker</h2>
-
+        <h2 class="game-section-heading" style="margin-top: 18px;">Antal brikker</h2>
         <div class="size-selector-grid">
           <button type="button" class="size-btn" data-cards="10">
             <strong>10</strong>
@@ -103,37 +106,121 @@
           </button>
         </div>
 
-        <button type="button" id="start-memory-btn" class="btn-game-yellow" style="margin-top: 22px;">
-          Start Vendespil 🃏
+        <button type="button" id="create-1v1-btn" class="btn-game-yellow" style="margin-top: 18px;">
+          Opret 1v1 Vendespil 🃏
         </button>
+
+        <p id="lobby-error" class="game-error"></p>
+
+        <hr class="game-divider" />
+
+        <h2 class="game-section-heading">Har du en kode?</h2>
+        <div class="game-join-row">
+          <input type="text" id="room-code-input" class="game-code-input" placeholder="KODE" maxlength="4" autocomplete="off" />
+          <button type="button" id="join-1v1-btn" class="btn-game-white">Deltag</button>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- SKÆRM 2: SELVE VENDESPILLET -->
+  <!-- SKÆRM 2: VENTERUM -->
+  <section id="waiting-screen" class="center-panel hidden">
+    <div class="game-glass-box" style="text-align:center;">
+      <div class="lobby-top-bar">
+        <button type="button" onclick="location.href='index.html'" class="btn-game-ghost">✕ Annuller</button>
+      </div>
+      <p class="game-label" style="text-align:center; margin-top:8px;">Del denne kode med din modstander</p>
+      <div class="code-display" id="display-room-code">----</div>
+      <p id="waiting-rules-info" class="game-sub-info"></p>
+
+      <div style="margin-bottom:18px;">
+        <button type="button" id="copy-code-btn" class="btn-game-white" style="max-width:220px;">Kopier kode</button>
+        <p id="copy-feedback" class="copy-feedback"></p>
+      </div>
+
+      <div class="duel-slots-box">
+        <div class="duel-slot" id="slot-p1">
+          <span class="slot-tag">SPILLER 1 (HOST)</span>
+          <strong id="slot-p1-name">Venter...</strong>
+        </div>
+        <div class="duel-vs">VS</div>
+        <div class="duel-slot empty" id="slot-p2">
+          <span class="slot-tag">SPILLER 2</span>
+          <strong id="slot-p2-name">Venter på modstander...</strong>
+        </div>
+      </div>
+
+      <p class="game-sub-info" style="margin-top:16px;">
+        Når spiller 2 joiner, starter I automatisk med <strong>Sten, Saks, Papir</strong> om 1. tur!
+      </p>
+    </div>
+  </section>
+
+  <!-- SKÆRM 3: STEN, SAKS, PAPIR (AFGØR HVEM DER STARTER) -->
+  <section id="rps-screen" class="center-panel hidden">
+    <div class="game-glass-box" style="text-align:center; max-width:520px;">
+      <span class="rps-badge">HVEM STARTER?</span>
+      <h2 class="rps-heading" id="rps-title">Sten, Saks, Papir!</h2>
+      <p class="game-sub-info" id="rps-subtitle">Vinderen får første tur i vendespillet.</p>
+
+      <div class="rps-arena-cards">
+        <div class="rps-player-box">
+          <span class="slot-tag" id="rps-p1-label">DIG</span>
+          <div class="rps-choice-icon" id="rps-my-icon">❓</div>
+          <strong id="rps-my-status">Vælg dit træk</strong>
+        </div>
+        <div class="duel-vs">VS</div>
+        <div class="rps-player-box">
+          <span class="slot-tag" id="rps-p2-label">MODSTANDER</span>
+          <div class="rps-choice-icon" id="rps-opp-icon">❓</div>
+          <strong id="rps-opp-status">Tænker...</strong>
+        </div>
+      </div>
+
+      <div id="rps-buttons" class="rps-buttons-grid">
+        <button type="button" class="rps-btn" data-choice="ROCK">
+          <span>✊</span>
+          <strong>Sten</strong>
+        </button>
+        <button type="button" class="rps-btn" data-choice="SCISSORS">
+          <span>✌️</span>
+          <strong>Saks</strong>
+        </button>
+        <button type="button" class="rps-btn" data-choice="PAPER">
+          <span>🖐️</span>
+          <strong>Papir</strong>
+        </button>
+      </div>
+
+      <p id="rps-result-banner" class="rps-result-text hidden"></p>
+    </div>
+  </section>
+
+  <!-- SKÆRM 4: 1V1 VENDESPILS-ARENA -->
   <section id="game-screen" class="memory-arena hidden">
     <div class="memory-hud">
-      <button type="button" id="back-menu-btn" class="btn-game-ghost">← Menu</button>
-
-      <div class="hud-stats-group">
-        <div class="hud-stat-pill">
-          <span class="stat-lbl">PAR</span>
-          <strong id="hud-pairs">0 / 10</strong>
-        </div>
-        <div class="hud-stat-pill">
-          <span class="stat-lbl">TRÆK</span>
-          <strong id="hud-moves">0</strong>
-        </div>
-        <div class="hud-stat-pill">
-          <span class="stat-lbl">TID</span>
-          <strong id="hud-timer">00:00</strong>
-        </div>
+      <div class="player-pill me-pill" id="hud-p1-box">
+        <span class="p-tag" id="hud-p1-role">SPILLER 1</span>
+        <strong class="p-name" id="hud-p1-name">Spiller 1</strong>
+        <span class="p-score" id="hud-p1-score">0 stik</span>
       </div>
 
-      <div class="hud-actions-group">
-        <button type="button" id="sound-toggle-btn" class="btn-icon-pill" title="Lyd til/fra">🔊</button>
-        <button type="button" id="restart-game-btn" class="btn-icon-pill" title="Bland igen">↻</button>
+      <div class="turn-center-pill" id="turn-banner">
+        <span class="turn-indicator" id="turn-text">DIN TUR!</span>
+        <span class="pairs-left" id="hud-pairs-left">10 par tilbage</span>
       </div>
+
+      <div class="player-pill opp-pill" id="hud-p2-box">
+        <span class="p-tag" id="hud-p2-role">SPILLER 2</span>
+        <strong class="p-name" id="hud-p2-name">Spiller 2</strong>
+        <span class="p-score" id="hud-p2-score">0 stik</span>
+      </div>
+    </div>
+
+    <div class="hud-sub-bar">
+      <button type="button" id="leave-match-btn" class="btn-game-ghost">✕ Forlad</button>
+      <span id="streak-badge" class="streak-pill hidden">🔥 STIK! Tag en tur mere!</span>
+      <button type="button" id="sound-toggle-btn" class="btn-icon-pill" title="Lyd til/fra">🔊</button>
     </div>
 
     <div id="memory-board" class="memory-board cards-20"></div>
@@ -143,28 +230,14 @@
   <div id="win-modal" class="win-overlay hidden">
     <div class="win-box">
       <div class="win-trophy">🏆</div>
-      <p class="win-tag" id="win-category-tag">📺 YOUTUBERE · 20 BRIKKER</p>
-      <h2 class="win-title">DU KLAREDE DEN!</h2>
-      <p class="win-subtitle">Alle par er fundet!</p>
-
-      <div class="win-stats-row">
-        <div class="win-stat">
-          <span>TID</span>
-          <strong id="win-time">00:34</strong>
-        </div>
-        <div class="win-stat">
-          <span>TRÆK</span>
-          <strong id="win-moves">18</strong>
-        </div>
-        <div class="win-stat">
-          <span>PRÆCISION</span>
-          <strong id="win-accuracy">56%</strong>
-        </div>
-      </div>
+      <p class="win-tag" id="win-category-tag">1V1 VENDESPIL AFGJORT</p>
+      <h2 class="win-title" id="win-headline">DU VANDT!</h2>
+      <p class="win-subtitle" id="win-scoreline">7 stik mod 3 stik</p>
 
       <div class="win-buttons">
-        <button type="button" id="play-again-btn" class="btn-game-yellow">Spil igen (Nye kort) 🔄</button>
-        <button type="button" id="win-menu-btn" class="btn-game-white">Skift kategori / brikker</button>
+        <button type="button" id="rematch-btn" class="btn-game-yellow hidden">Spil igen (Ny Sten, Saks, Papir) 🔄</button>
+        <p id="rematch-wait-txt" class="game-sub-info hidden">Venter på at hosten starter en ny runde...</p>
+        <button type="button" onclick="location.href='index.html'" class="btn-game-white">Tilbage til menu</button>
       </div>
     </div>
   </div>
@@ -172,4 +245,3 @@
   <script src="vendespil.js"></script>
 </body>
 </html>
-
