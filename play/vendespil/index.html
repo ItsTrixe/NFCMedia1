@@ -1,1 +1,175 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Vendespil · NFCMedia Play</title>
+  <link rel="icon" href="../../assets/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css" />
+  <link rel="stylesheet" href="vendespil.css" />
+</head>
+<body class="memory-body">
+  <header id="main-header" class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../index.html">NFCMEDIA.DK</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Menu">☰</button>
+      <nav class="nav">
+        <a href="../../index.html">HOME</a>
+        <a href="../../videoer.html">VIDEOER</a>
+        <a href="../../billeder.html">BILLEDER</a>
+        <a href="../index.html" class="active">PLAY</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- SKÆRM 1: STARTMENU & KATEGORIVALG -->
+  <main id="menu-screen" class="game-home-wrapper">
+    <div class="game-switcher-wrap">
+      <div class="game-switcher-pill">
+        <a href="../index.html" class="switcher-tab">Hvem er hvem?</a>
+        <a href="../shooter/index.html" class="switcher-tab">Arena Shooter</a>
+        <a href="../hide/index.html" class="switcher-tab">Shadow Crowd</a>
+        <a href="../reflex/index.html" class="switcher-tab">Reflex 1v1</a>
+        <button type="button" class="switcher-tab active">Vendespil</button>
+      </div>
+    </div>
+
+    <div class="game-home-grid">
+      <!-- VENSTRE SIDE: TITEL & VISUELT KATEGORI-PREVIEW -->
+      <div class="game-hero-left">
+        <h1 class="hero-game-title">Vende<br>spil</h1>
+
+        <div class="memory-preview-box">
+          <div class="preview-header-row">
+            <span class="preview-tag" id="preview-cat-label">📺 YOUTUBERE</span>
+            <span class="preview-sub" id="preview-cat-count">28 personer i puljen</span>
+          </div>
+          <div class="preview-cards-grid" id="preview-board-grid"></div>
+          <div class="preview-controls-strip">
+            <span><strong>MATCH PAR</strong></span>
+            <span><strong>3D-KORT</strong></span>
+            <span><strong>TID & TRÆK</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- HØJRE SIDE: VÆLG KATEGORI & ANTAL BRIKKER -->
+      <div class="game-hero-right">
+        <h2 class="game-section-heading">Vælg kategori</h2>
+
+        <div class="cat-grid">
+          <button type="button" class="cat-tile active" data-cat="YOUTUBERE">
+            <span class="cat-title">📺 YouTubere</span>
+            <span class="cat-count" id="count-YOUTUBERE">28 personer</span>
+            <div class="cat-thumbs" id="thumbs-YOUTUBERE"></div>
+          </button>
+
+          <button type="button" class="cat-tile" data-cat="MUSIKERE">
+            <span class="cat-title">🎵 Musikere</span>
+            <span class="cat-count" id="count-MUSIKERE">10 personer</span>
+            <div class="cat-thumbs" id="thumbs-MUSIKERE"></div>
+          </button>
+
+          <button type="button" class="cat-tile" data-cat="PERSONLIG">
+            <span class="cat-title">🏠 Personlig</span>
+            <span class="cat-count" id="count-PERSONLIG">10 personer</span>
+            <div class="cat-thumbs" id="thumbs-PERSONLIG"></div>
+          </button>
+
+          <button type="button" class="cat-tile" data-cat="RANDOM">
+            <span class="cat-title">🎲 Random (Alle)</span>
+            <span class="cat-count" id="count-RANDOM">Alle kategorier</span>
+            <div class="cat-thumbs" id="thumbs-RANDOM"></div>
+          </button>
+        </div>
+
+        <h2 class="game-section-heading" style="margin-top: 22px;">Antal brikker</h2>
+
+        <div class="size-selector-grid">
+          <button type="button" class="size-btn" data-cards="10">
+            <strong>10</strong>
+            <span>5 par · Hurtig</span>
+          </button>
+          <button type="button" class="size-btn active" data-cards="20">
+            <strong>20</strong>
+            <span>10 par · Klassisk</span>
+          </button>
+          <button type="button" class="size-btn" data-cards="30">
+            <strong>30</strong>
+            <span>15 par · Svær</span>
+          </button>
+        </div>
+
+        <button type="button" id="start-memory-btn" class="btn-game-yellow" style="margin-top: 22px;">
+          Start Vendespil 🃏
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- SKÆRM 2: SELVE VENDESPILLET -->
+  <section id="game-screen" class="memory-arena hidden">
+    <div class="memory-hud">
+      <button type="button" id="back-menu-btn" class="btn-game-ghost">← Menu</button>
+
+      <div class="hud-stats-group">
+        <div class="hud-stat-pill">
+          <span class="stat-lbl">PAR</span>
+          <strong id="hud-pairs">0 / 10</strong>
+        </div>
+        <div class="hud-stat-pill">
+          <span class="stat-lbl">TRÆK</span>
+          <strong id="hud-moves">0</strong>
+        </div>
+        <div class="hud-stat-pill">
+          <span class="stat-lbl">TID</span>
+          <strong id="hud-timer">00:00</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions-group">
+        <button type="button" id="sound-toggle-btn" class="btn-icon-pill" title="Lyd til/fra">🔊</button>
+        <button type="button" id="restart-game-btn" class="btn-icon-pill" title="Bland igen">↻</button>
+      </div>
+    </div>
+
+    <div id="memory-board" class="memory-board cards-20"></div>
+  </section>
+
+  <!-- SEJRS-MODAL -->
+  <div id="win-modal" class="win-overlay hidden">
+    <div class="win-box">
+      <div class="win-trophy">🏆</div>
+      <p class="win-tag" id="win-category-tag">📺 YOUTUBERE · 20 BRIKKER</p>
+      <h2 class="win-title">DU KLAREDE DEN!</h2>
+      <p class="win-subtitle">Alle par er fundet!</p>
+
+      <div class="win-stats-row">
+        <div class="win-stat">
+          <span>TID</span>
+          <strong id="win-time">00:34</strong>
+        </div>
+        <div class="win-stat">
+          <span>TRÆK</span>
+          <strong id="win-moves">18</strong>
+        </div>
+        <div class="win-stat">
+          <span>PRÆCISION</span>
+          <strong id="win-accuracy">56%</strong>
+        </div>
+      </div>
+
+      <div class="win-buttons">
+        <button type="button" id="play-again-btn" class="btn-game-yellow">Spil igen (Nye kort) 🔄</button>
+        <button type="button" id="win-menu-btn" class="btn-game-white">Skift kategori / brikker</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendespil.js"></script>
+</body>
+</html>
 
