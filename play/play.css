@@ -1,12 +1,15 @@
 .hidden { display: none !important; }
 
-/* Kongeblå spil-menu baggrund (som på referencebilledet) */
+/* Mørkeblå spil-menu baggrund (matcher Vendespil) */
 .tabletop-body {
   margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(circle at 30% 25%, #2244c7 0%, #16309c 55%, #0e206e 100%);
-  color: #ffffff;
+  height: 100dvh;
+  background: radial-gradient(circle at 20% 15%, #1d4ed8 0%, #0f172a 65%, #090d16 100%);
+  color: #f8fafc;
   font-family: 'Montserrat', sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Skift til varmt træbord når man sidder ved selve spillebrættet */
@@ -21,7 +24,7 @@ body.in-match .site-header {
   display: none;
 }
 
-/* Gør topbaren diskret på spil-menuen så det føles som et spil */
+/* Gør topbaren diskret på spil-menuen */
 body:not(.in-match) .site-header {
   background: rgba(10, 22, 78, 0.45);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -33,8 +36,10 @@ body:not(.in-match) .site-header .nav a {
 
 .game-viewport {
   max-width: 1360px;
-  margin: 12px auto 24px;
+  width: 100%;
+  margin: auto;
   padding: 0 18px;
+  box-sizing: border-box;
 }
 
 .center-panel {
@@ -43,43 +48,46 @@ body:not(.in-match) .site-header .nav a {
 }
 
 /* =========================================================
-   GAME-STYLE STARTMENU (CASPER.YT STIL)
+   GAME-STYLE STARTMENU (GLAS-KORT STIL SOM VENDESPIL)
    ========================================================= */
 .game-home-wrapper {
-  max-width: 1040px;
-  margin: 10px auto 30px;
+  max-width: 1140px;
+  margin: 0 auto;
 }
 
-/* Top pille til at skifte mellem de 3 spil */
+/* Top pille til at skifte mellem spillene */
 .game-switcher-wrap {
   display: flex;
   justify-content: center;
-  margin-bottom: 34px;
+  margin-bottom: 28px;
 }
 
 .game-switcher-pill {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 4px;
-  background: rgba(9, 20, 74, 0.55);
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 5px;
+  padding: 6px;
   border-radius: 999px;
+  backdrop-filter: blur(12px);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 
 .switcher-tab {
-  padding: 9px 20px;
+  padding: 9px 18px;
   border-radius: 999px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.82);
+  color: #cbd5e1;
   text-decoration: none;
   border: none;
   background: transparent;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .switcher-tab:hover {
@@ -88,52 +96,53 @@ body:not(.in-match) .site-header .nav a {
 
 .switcher-tab.active {
   background: #facc15;
-  color: #141414;
-  box-shadow: 0 4px 12px rgba(250, 204, 21, 0.35);
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.35);
 }
 
 /* 2-kolonne layout */
 .game-home-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 54px;
-  align-items: center;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 36px;
+  align-items: start;
 }
 
 .hero-game-title {
-  font-size: clamp(46px, 6vw, 72px);
+  font-size: clamp(44px, 6vw, 72px);
   font-weight: 900;
-  line-height: 0.96;
+  line-height: 0.95;
   letter-spacing: -0.03em;
-  margin: 0 0 28px;
+  text-transform: uppercase;
+  margin: 0 0 22px;
   color: #ffffff;
-  text-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
-/* 3D Mini-bræt preview til venstre */
+/* Glas-kort preview til venstre */
 .preview-board-3d {
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-  border: 4px solid #3b82f6;
-  border-bottom: 12px solid #172554;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 22px;
-  padding: 14px;
-  max-width: 440px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.42), inset 0 2px 4px rgba(255, 255, 255, 0.35);
-  transform: perspective(900px) rotateX(8deg) rotateY(4deg);
+  padding: 18px;
+  max-width: 480px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+  transform: none;
 }
 
 .preview-cards-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
 .preview-mini-card {
-  background: #ffffff;
-  border-radius: 8px;
-  padding: 4px 4px 5px;
-  border-bottom: 3px solid #cbd5e1;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: center;
+  padding-bottom: 6px;
 }
 
 .preview-mini-card img {
@@ -141,28 +150,29 @@ body:not(.in-match) .site-header .nav a {
   aspect-ratio: 1 / 1;
   object-fit: cover;
   object-position: top center;
-  border-radius: 5px;
   display: block;
-  margin-bottom: 4px;
 }
 
 .preview-mini-card span {
   display: block;
-  background: #facc15;
-  color: #141414;
-  font-size: 8.5px;
-  font-weight: 900;
-  text-align: center;
-  padding: 2px 3px;
-  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #e2e8f0;
+  padding: 5px 4px 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Højre side: rene formular-elementer direkte på baggrunden */
+/* Højre side: glas-panel som på Vendespil */
 .game-hero-right {
-  max-width: 440px;
+  max-width: 480px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  padding: 24px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
 }
 
 .field-block {
@@ -173,29 +183,31 @@ body:not(.in-match) .site-header .nav a {
   display: block;
   font-size: 12px;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.9);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
   margin-bottom: 6px;
 }
 
 .game-section-heading {
-  font-size: 24px;
+  font-size: 17px;
   font-weight: 900;
-  margin: 8px 0 12px;
+  margin: 6px 0 10px;
   color: #ffffff;
 }
 
 .game-input, .game-select {
   width: 100%;
+  box-sizing: border-box;
   padding: 13px 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 2px solid transparent;
   background: #ffffff;
-  color: #141414;
+  color: #0f172a;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
   outline: none;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
 }
 .game-input:focus, .game-select:focus {
   border-color: #facc15;
@@ -210,10 +222,10 @@ body:not(.in-match) .site-header .nav a {
 }
 
 .cat-tile {
-  background: rgba(11, 24, 84, 0.55);
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  border-radius: 14px;
-  padding: 7px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 8px;
   text-align: left;
   color: #ffffff;
   font-family: inherit;
@@ -223,13 +235,12 @@ body:not(.in-match) .site-header .nav a {
 
 .cat-tile:hover {
   transform: translateY(-2px);
-  border-color: rgba(250, 204, 21, 0.6);
+  border-color: rgba(250, 204, 21, 0.5);
 }
 
 .cat-tile.active {
-  background: rgba(23, 46, 148, 0.9);
+  background: rgba(250, 204, 21, 0.14);
   border-color: #facc15;
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25);
 }
 
 .cat-mini-thumbs {
@@ -244,7 +255,7 @@ body:not(.in-match) .site-header .nav a {
   aspect-ratio: 1 / 1;
   object-fit: cover;
   object-position: top center;
-  border-radius: 4px;
+  border-radius: 5px;
   display: block;
 }
 
@@ -258,24 +269,23 @@ body:not(.in-match) .site-header .nav a {
 
 .cat-tile-count {
   font-size: 9.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
+  font-weight: 700;
+  color: #94a3b8;
 }
 
 /* Gul primær spil-knap & Hvid Deltag-knap */
 .btn-game-yellow {
   width: 100%;
-  padding: 15px 22px;
+  padding: 15px 20px;
   border-radius: 14px;
   border: none;
-  border-bottom: 4px solid #ca8a04;
   background: #facc15;
-  color: #141414;
+  color: #0f172a;
   font-family: inherit;
   font-size: 15px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 25px rgba(250, 204, 21, 0.3);
   transition: transform 0.14s ease, background 0.14s ease;
 }
 .btn-game-yellow:hover:not(:disabled) {
@@ -288,17 +298,15 @@ body:not(.in-match) .site-header .nav a {
 }
 
 .btn-game-white {
-  padding: 13px 24px;
-  border-radius: 12px;
+  padding: 14px 24px;
+  border-radius: 14px;
   border: none;
-  border-bottom: 4px solid #cbd5e1;
   background: #ffffff;
-  color: #141414;
+  color: #0f172a;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
   transition: transform 0.14s ease;
 }
 .btn-game-white:hover {
@@ -306,64 +314,67 @@ body:not(.in-match) .site-header .nav a {
 }
 
 .btn-game-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
 .btn-game-ghost:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .game-divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  margin: 22px 0 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 18px 0 14px;
 }
 
 .game-join-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
 .game-code-input {
-  width: 145px;
-  padding: 13px 14px;
-  border-radius: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 14px;
   border: 2px solid transparent;
   background: #ffffff;
-  color: #141414;
+  color: #0f172a;
   font-family: inherit;
   font-size: 16px;
   font-weight: 900;
   text-align: center;
   text-transform: uppercase;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.16em;
   outline: none;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
 }
 
 .game-error {
-  color: #fecaca;
+  color: #f87171;
   font-weight: 800;
   font-size: 13px;
   margin-top: 10px;
+  min-height: 18px;
 }
 
 /* =========================================================
-   VENTERUM & VÆLG PERSON (MATCHENDE BLÅ SPIL-BOKS)
+   VENTERUM & VÆLG PERSON (MATCHENDE GLAS-BOKS)
    ========================================================= */
 .game-glass-box {
-  background: rgba(11, 24, 84, 0.85);
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 26px;
   padding: 28px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.45);
 }
 
 .lobby-top-bar {
@@ -372,28 +383,28 @@ body:not(.in-match) .site-header .nav a {
 }
 
 .code-display {
-  font-size: 62px;
+  font-size: 52px;
   font-weight: 900;
-  letter-spacing: 0.2em;
-  background: #ffffff;
-  color: #141414;
+  letter-spacing: 0.18em;
+  color: #facc15;
+  background: rgba(30, 41, 59, 0.9);
+  border: 2px dashed rgba(250, 204, 21, 0.45);
   display: inline-block;
   padding: 12px 34px;
   border-radius: 20px;
   margin: 12px 0 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
 }
 
 .game-sub-info {
   font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.8);
+  color: #cbd5e1;
   margin: 0 0 16px;
 }
 
 .copy-feedback {
   font-size: 12.5px;
   font-weight: 800;
-  color: #facc15;
+  color: #4ade80;
   margin-top: 10px;
 }
 
@@ -407,7 +418,7 @@ body:not(.in-match) .site-header .nav a {
 .round-pill {
   display: inline-block;
   background: #facc15;
-  color: #141414;
+  color: #0f172a;
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -835,6 +846,11 @@ body:not(.in-match) .site-header .nav a {
 }
 
 @media (max-width: 900px) {
+  .tabletop-body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
   .game-home-grid, .arena-layout { grid-template-columns: 1fr; gap: 28px; }
   .category-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .preview-board-3d, .plastic-board.red-board, .plastic-board.blue-board { transform: none; width: 100%; }
