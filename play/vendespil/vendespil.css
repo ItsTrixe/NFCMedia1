@@ -1,13 +1,25 @@
 .memory-body {
-  min-height: 100vh;
+  height: 100dvh;
+  margin: 0;
   background: radial-gradient(circle at 20% 15%, #1d4ed8 0%, #0f172a 65%, #090d16 100%);
   color: #f8fafc;
   font-family: 'Montserrat', sans-serif;
-  overflow-x: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .hidden {
   display: none !important;
+}
+
+/* TOP SWITCHER PILL */
+.game-home-wrapper {
+  max-width: 1140px;
+  width: 100%;
+  margin: auto;
+  padding: 16px 20px;
+  box-sizing: border-box;
 }
 
 /* TOP SWITCHER PILL */
