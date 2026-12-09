@@ -18,7 +18,7 @@
     RANDOM: "🎲 Random (Alle)"
   };
 
-  var CHARACTER_CATEGORIES = {
+ var CHARACTER_CATEGORIES = {
     YOUTUBERE: {
       folder: "../billeder/youtubere/",
       people: [
@@ -45,11 +45,13 @@
         { name: "Albert Dyrelund", img: "albertdyrelund.jpg" },
         { name: "Tristannfc", img: "tristannfc.jpg" },
         { name: "Stupidaagaards", img: "stupidaagaards.jpg" },
-        { name: "Håb", img: "haab.jpg" },
-        { name: "idk", img: "idk.jpg" },
+        { name: "Håb", img: "håb.jpg" },
+        { name: "Dingo", img: "dingo.jpg" },
         { name: "Guldborg", img: "guldborg.jpg" },
         { name: "Matraws", img: "matraws.jpg" },
-        { name: "Max Münster", img: "maxmunster.jpg" }
+        { name: "Max Münster", img: "maxmunster.jpg" },
+        { name: "Jon & Drøger", img: "jonogdrøger.jpg" },
+        { name: "Vercinger", img: "vercinger.jpg" }
       ]
     },
     MUSIKERE: {
@@ -58,19 +60,49 @@
         { name: "Taylor Swift", img: "taylorswift.jpg" },
         { name: "Drake", img: "drake.jpg" },
         { name: "The Weeknd", img: "theweeknd.jpg" },
-        { name: "Billie Eilish", img: "billieeilish.jpg" },
         { name: "Justin Bieber", img: "justinbieber.jpg" },
-        { name: "Ed Sheeran", img: "edsheeran.jpg" },
         { name: "Eminem", img: "eminem.jpg" },
         { name: "Rihanna", img: "rihanna.jpg" },
-        { name: "Tobias Rahim", img: "tobiasrahim.jpg" },
-        { name: "Gilli", img: "gilli.jpg" }
+        { name: "Kanye West", img: "kanye.jpg" },
+        { name: "Travis Scott", img: "travis.jpg" },
+        { name: "Post Malone", img: "post.jpg" },
+        { name: "J. Cole", img: "cole.jpg" },
+        { name: "Lil Tecca", img: "tecca.jpg" },
+        { name: "Metro Boomin", img: "metro.jpg" },
+        { name: "Bruno Mars", img: "bruno.jpg" },
+        { name: "Dababy", img: "dababy.jpg" },
+        { name: "Michael Jackson", img: "jackson.jpg" },
+        { name: "Pharrell Williams", img: "pw.jpg" },
+        { name: "Queen", img: "queen.jpg" },
+        { name: "Pitbull", img: "pit.jpg" },
+        { name: "Kendrick Lamar", img: "lamar.jpg" },
+        { name: "50 Cent", img: "cent.jpg" },
+        { name: "Dr. Dre", img: "dre.jpg" },
+        { name: "Jaÿ-Z", img: "jay.jpg" },
+        { name: "BigXthaPlug", img: "big.jpg" },
+        { name: "Beyoncé", img: "b.jpg" },
+        { name: "Jack Harlow", img: "jack.jpg" },
+        { name: "SZA", img: "sza.jpg" },
+        { name: "21 Savage", img: "21.jpg" },
+        { name: "Frank Ocean", img: "frank.jpg" },
+        { name: "Mariah Carey", img: "mc.jpg" },
+        { name: "Ariana Grande", img: "ag.jpg" },
+        { name: "Future", img: "future.jpg" },
+        { name: "Lil Wayne", img: "lil.jpg" },
+        { name: "A$AP Rocky", img: "rocky.jpg" },
+        { name: "Kodak Black", img: "kodak.jpg" },
+        { name: "Outkast", img: "out.jpg" },
+        { name: "Tyler, The Creator", img: "creator.jpg" },
+        { name: "Baby Keem", img: "keem.jpg" },
+        { name: "The Notorious B.I.G.", img: "bigg.jpg" },
+        { name: "2Pac", img: "pac.jpg" },
+        { name: "Ice Cube", img: "cube.jpg" }
       ]
     },
     PERSONLIG: {
       folder: "../billeder/personlig/",
       people: [
-        { name: "Tristan", img: "tristan.jpg" },
+        { name: "Spiller 1", img: "spiller1.jpg" },
         { name: "Spiller 2", img: "spiller2.jpg" },
         { name: "Spiller 3", img: "spiller3.jpg" },
         { name: "Spiller 4", img: "spiller4.jpg" },
