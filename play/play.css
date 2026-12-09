@@ -53,8 +53,8 @@ body:not(.in-match) .site-header .nav a {
 .game-home-wrapper {
   max-width: 1140px;
   width: 100%;
-  margin: 42px auto 0;
-  padding: 0 20px 48px;
+  margin: 85px auto 0;
+  padding: 0 20px;
   box-sizing: border-box;
 }
 
