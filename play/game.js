@@ -42,8 +42,8 @@ const CHARACTER_CATEGORIES = {
       { name: "Dingo", img: "dingo.jpg" },
       { name: "Guldborg", img: "guldborg.jpg" },
       { name: "Matraws", img: "matraws.jpg" },
-      { name: "Max Münster", img: "maxmunster.jpg" }
-      { name: "Jon & Drøger", img: "jonogdrøger.jpg" }
+      { name: "Max Münster", img: "maxmunster.jpg" },
+      { name: "Jon & Drøger", img: "jonogdrøger.jpg" },
       { name: "Vercinger", img: "vercinger.jpg" }
     ]
   },
