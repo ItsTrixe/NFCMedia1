@@ -711,3 +711,11 @@
   .mem-card-back::before { font-size: 13px; }
   .turn-indicator { font-size: 12px; }
 }
+
+@media (max-width: 820px) {
+  .memory-body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+}
