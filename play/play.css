@@ -37,7 +37,7 @@ body:not(.in-match) .site-header .nav a {
 .game-viewport {
   max-width: 1360px;
   width: 100%;
-  margin: auto;
+  margin: 0 auto;
   padding: 0 18px;
   box-sizing: border-box;
 }
