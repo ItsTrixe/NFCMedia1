@@ -219,7 +219,6 @@
   color: #cbd5e1;
 }
 
-/* Lydbølge-dekoration */
 .preview-waves {
   display: flex;
   align-items: center;
@@ -358,7 +357,9 @@
 }
 
 .btn-game-yellow:disabled {
-  opacity: 0.5;
+  background: rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: not-allowed;
 }
 
@@ -920,4 +921,3 @@
     flex-direction: column;
   }
 }
-
