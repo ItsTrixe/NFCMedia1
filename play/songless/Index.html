@@ -1,1 +1,254 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Songless – NFCMedia Play</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="songless.css" />
+</head>
+<body class="songless-body">
+
+  <!-- FAST TOPBAR -->
+  <header class="site-header">
+    <a class="brand" href="../../index.html">NFCMEDIA.DK</a>
+    <nav class="nav">
+      <a href="../../index.html">HOME</a>
+      <a href="../../videoer.html">VIDEOER</a>
+      <a href="../../billeder.html">BILLEDER</a>
+      <a href="../index.html" class="active-nav">PLAY</a>
+    </nav>
+  </header>
+
+  <!-- HOVEDWRAPPER (ens højde på alle spil-sider) -->
+  <main class="game-home-wrapper">
+
+    <!-- SPIL-VÆLGER PILLE -->
+    <div class="game-switcher-wrap">
+      <div class="game-switcher-pill">
+        <a href="../index.html" class="switcher-tab">Hvem er hvem?</a>
+        <a href="../shooter/index.html" class="switcher-tab">Arena Shooter</a>
+        <a href="../hide/index.html" class="switcher-tab">Shadow Crowd</a>
+        <a href="../reflex/index.html" class="switcher-tab">Reflex 1v1</a>
+        <a href="../vendespil/index.html" class="switcher-tab">Vendespil 1v1</a>
+        <a href="index.html" class="switcher-tab active">Songless</a>
+      </div>
+    </div>
+
+    <!-- 1. STARTMENU (2-KOLONNE GRID) -->
+    <section id="view-menu" class="game-home-grid">
+      <!-- Venstre kolonne -->
+      <div class="game-hero-left">
+        <h1 class="hero-game-title">SONGLESS</h1>
+
+        <div class="preview-glass-card">
+          <div class="preview-rank-header">
+            <div>
+              <span class="mini-label">DIN RANK</span>
+              <div class="rank-badge-row">
+                <span id="menu-rank-icon" class="rank-icon">🥉</span>
+                <span id="menu-rank-name" class="rank-name">Bronze</span>
+              </div>
+            </div>
+            <div class="stats-pills">
+              <div class="stat-pill">
+                <span class="stat-val" id="menu-xp">0</span>
+                <span class="stat-lbl">XP</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-val" id="menu-streak">0</span>
+                <span class="stat-lbl">🔥 STREAK</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="xp-bar-wrap">
+            <div class="xp-bar-track">
+              <div id="menu-xp-fill" class="xp-bar-fill" style="width: 0%;"></div>
+            </div>
+            <span id="menu-xp-next" class="xp-next-text">100 XP til Sølv</span>
+          </div>
+
+          <div class="preview-waves" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <p class="preview-desc">
+            Gæt sangen på så kort et lydklip som muligt. Start på <strong>0,1 sekund</strong> og lås op for mere, hvis du sidder fast.
+          </p>
+
+          <div class="preview-controls-strip">
+            <span>🎧 0.1s – 30s</span>
+            <span>📅 Daglig</span>
+            <span>♾️ Unlimited</span>
+            <span>⚔️ 1v1 Duel</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Højre kolonne (Menu-panel) -->
+      <div class="game-hero-right">
+        <label class="game-label" for="player-name">DIT NAVN</label>
+        <input id="player-name" class="game-input" type="text" maxlength="16" placeholder="Skriv dit navn..." />
+
+        <label class="game-label" for="mode-select">SPIL-MODE</label>
+        <div class="mode-tabs" id="mode-tabs">
+          <button type="button" class="mode-tab active" data-mode="daily">📅 Daglig</button>
+          <button type="button" class="mode-tab" data-mode="unlimited">♾️ Unlimited</button>
+        </div>
+
+        <div id="filter-section">
+          <label class="game-label" for="genre-select">GENRE / ÅRTI FILTER</label>
+          <select id="genre-select" class="game-select">
+            <option value="all">🎲 Blandet (Hits)</option>
+            <option value="dansk">🇩🇰 Dansk Musik</option>
+            <option value="pop">✨ Pop</option>
+            <option value="hiphop">🎤 Hip-Hop / Rap</option>
+            <option value="rock">🎸 Rock</option>
+            <option value="80s">📼 80'erne</option>
+            <option value="90s">💿 90'erne</option>
+            <option value="00s">📱 00'erne</option>
+            <option value="10s">🎧 10'erne & 20'erne</option>
+          </select>
+        </div>
+
+        <button id="btn-play-solo" class="btn-game-yellow" type="button">
+          ▶ SPIL SOLO
+        </button>
+
+        <div class="game-divider"><span>ELLER 1v1 DUEL</span></div>
+
+        <button id="btn-create-room" class="btn-game-outline" type="button">
+          ⚔️ OPRET 1v1 RUM
+        </button>
+
+        <div class="game-join-row">
+          <input id="join-code-input" class="game-code-input" type="text" maxlength="6" placeholder="RUMKODE" />
+          <button id="btn-join-room" class="btn-game-white" type="button">JOIN</button>
+        </div>
+
+        <p id="menu-error" class="game-error"></p>
+      </div>
+    </section>
+
+    <!-- 2. 1v1 VENTERUM -->
+    <section id="view-lobby" class="center-panel hidden">
+      <div class="game-glass-box">
+        <button id="btn-lobby-back" class="btn-game-ghost" type="button">← Tilbage</button>
+        <h2 class="lobby-title">1v1 VENTERUM</h2>
+        <p class="lobby-sub">Del rumkoden med din ven, så I får de præcis samme sange!</p>
+
+        <div class="code-box">
+          <span class="code-display" id="lobby-code">NFC123</span>
+          <button id="btn-copy-code" class="btn-copy-small" type="button">Kopiér</button>
+        </div>
+        <p id="copy-feedback" class="copy-feedback"></p>
+
+        <div class="lobby-meta">
+          <span id="lobby-filter-badge" class="meta-badge">Blandet (Hits)</span>
+          <span class="meta-badge">Bedst af 5 runder</span>
+        </div>
+
+        <div class="player-list">
+          <div class="player-row">
+            <span class="status-dot online"></span>
+            <span id="lobby-player-name">Dig</span>
+            <span class="role-tag">Klar</span>
+          </div>
+          <div class="player-row">
+            <span class="status-dot waiting"></span>
+            <span>Modstander (bruger samme rumkode)</span>
+            <span class="role-tag">Sync</span>
+          </div>
+        </div>
+
+        <button id="btn-start-1v1" class="btn-game-yellow" type="button">
+          START 1v1 DUEL
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. SELVE SPILLET -->
+    <section id="view-game" class="game-play-wrap hidden">
+      <div class="game-top-bar">
+        <button id="btn-game-back" class="btn-game-ghost" type="button">← Menu</button>
+        <div class="game-mode-badges">
+          <span id="hud-mode-badge" class="meta-badge accent">DAGLIG</span>
+          <span id="hud-round-badge" class="meta-badge">Runde 1</span>
+        </div>
+        <div class="hud-score-box">
+          <span class="hud-score-lbl">SCORE</span>
+          <span id="hud-score" class="hud-score-val">0</span>
+        </div>
+      </div>
+
+      <div class="play-glass-card">
+        <!-- Audio Visualizer + Play knap -->
+        <div class="player-stage">
+          <div class="vinyl-disc" id="vinyl-disc">
+            <div class="vinyl-inner">
+              <img id="album-cover" class="album-cover hidden" src="" alt="Albumcover" />
+              <span id="vinyl-question" class="vinyl-question">?</span>
+            </div>
+          </div>
+
+          <div class="playback-controls">
+            <button id="btn-play-clip" class="btn-play-big" type="button" disabled>
+              <span id="play-btn-icon">▶</span>
+            </button>
+            <div class="clip-info">
+              <div id="clip-status" class="clip-status">Henter sang...</div>
+              <div class="timeline-bar">
+                <div id="timeline-unlocked" class="timeline-unlocked" style="width: 3%;"></div>
+                <div id="timeline-progress" class="timeline-progress" style="width: 0%;"></div>
+              </div>
+              <div class="timeline-ticks">
+                <span>0.1s</span><span>0.5s</span><span>1.5s</span><span>4s</span><span>10s</span><span>30s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 Gæt-slots -->
+        <div id="guesses-list" class="guesses-list"></div>
+
+        <!-- Søgefelt / Autocomplete -->
+        <div id="guess-input-area" class="guess-input-area">
+          <div class="search-wrap">
+            <input id="song-search" class="game-input search-input" type="text" placeholder="Søg efter sangtitel eller kunstner..." autocomplete="off" />
+            <div id="autocomplete-list" class="autocomplete-list hidden"></div>
+          </div>
+          <div class="action-buttons-row">
+            <button id="btn-skip" class="btn-game-white" type="button">SKIP (+LÆNGERE KLIP)</button>
+            <button id="btn-submit-guess" class="btn-game-yellow" type="button" disabled>GÆT</button>
+          </div>
+        </div>
+
+        <!-- Resultat efter runde -->
+        <div id="round-result" class="round-result hidden">
+          <h3 id="result-title" class="result-title"></h3>
+          <p id="result-song-info" class="result-song-info"></p>
+          <p id="result-xp-info" class="result-xp-info"></p>
+          <div id="share-preview" class="share-preview hidden"></div>
+          <div class="result-actions">
+            <button id="btn-copy-share" class="btn-game-outline hidden" type="button">📋 KOPIÉR RESULTAT</button>
+            <button id="btn-next-round" class="btn-game-yellow" type="button">NÆSTE SANG →</button>
+          </div>
+          <p id="share-feedback" class="copy-feedback"></p>
+        </div>
+      </div>
+
+      <!-- Skjult audio element -->
+      <audio id="audio-player" preload="auto"></audio>
+    </section>
+
+  </main>
+
+  <script src="songless.js"></script>
+</body>
+</html>
 
