@@ -1,6 +1,6 @@
 /* =========================================
    NFCMedia Play – Songless Logic
-   Bruger iTunes Search API (30s previews)
+   Kæmpe sangpulje + Web Audio SFX + Daily Lock
    ========================================= */
 
 const CLIP_DURATIONS = [0.1, 0.5, 1.5, 4, 10, 30];
@@ -16,39 +16,143 @@ const RANKS = [
   { name: 'Legende',  minXP: 2400, icon: '🔥' }
 ];
 
-// Søgeord pr. genre/årti til iTunes Search API
+// Stort, bredt udvalg af kunstnere & hits i alle kategorier
 const GENRE_QUERIES = {
-  all:    ['top hits 2024', 'billboard hot 100', 'greatest hits pop'],
-  dansk:  ['dansk pop hits', 'gilli', 'lukas graham', 'rasmus seebach', 'tobias rahim', 'medina'],
-  pop:    ['pop hits', 'dua lipa', 'the weeknd', 'taylor swift', 'bruno mars'],
-  hiphop: ['hip hop hits', 'drake', 'kendrick lamar', 'travis scott', 'eminem'],
-  rock:   ['classic rock hits', 'queen', 'foo fighters', 'arctic monkeys', 'linkin park'],
-  '80s':  ['80s hits', 'michael jackson', 'madonna', 'a-ha', 'whitney houston'],
-  '90s':  ['90s hits', 'oasis', 'nirvana', 'backstreet boys', 'spice girls'],
-  '00s':  ['2000s hits', 'rihanna', 'outkast', 'coldplay', 'usher'],
-  '10s':  ['2010s hits', 'ed sheeran', 'avicii', 'calvin harris', 'billie eilish']
+  all: [
+    'top hits 2024', 'top hits 2023', 'billboard hot 100', 'global top 50',
+    'the weeknd', 'dua lipa', 'bruno mars', 'taylor swift', 'ed sheeran',
+    'drake', 'rihanna', 'coldplay', 'billie eilish', 'post malone',
+    'harry styles', 'sabrina carpenter', 'olivia rodrigo', 'avicii',
+    'calvin harris', 'imagine dragons', 'lady gaga', 'justin bieber'
+  ],
+  dansk: [
+    'gilli', 'tobias rahim', 'lukas graham', 'rasmus seebach', 'medina',
+    'kidd', 'kesi', 'benny jamz', 'artigeardit', 'lamin', 'suspekt',
+    'nik & jay', 'christopher', 'mø', 'andreas odbjerg', 'burhan g',
+    'thomas helmig', 'kim larsen', 'tv-2', 'd-a-d', 'nephew',
+    'aphaca', 'blæst', 'mumle', 'annika', 'scarlet pleasure'
+  ],
+  pop: [
+    'dua lipa', 'the weeknd', 'taylor swift', 'bruno mars', 'ariana grande',
+    'harry styles', 'sabrina carpenter', 'olivia rodrigo', 'katy perry',
+    'lady gaga', 'justin bieber', 'miley cyrus', 'shawn mendes',
+    'charlie puth', 'doja cat', 'sza', 'adele', 'sam smith', 'sia',
+    'maroon 5', 'onerepublic', 'chappell roan', 'tate mcrae', 'charli xcx'
+  ],
+  hiphop: [
+    'drake', 'kendrick lamar', 'travis scott', 'eminem', 'kanye west',
+    'j cole', '21 savage', 'future', 'metro boomin', 'lil uzi vert',
+    'playboi carti', '50 cent', 'snoop dogg', 'tupac', 'notorious big',
+    'jay-z', 'nas', 'lil wayne', 'nickioffset', 'nicki minaj',
+    'cardi b', 'megan thee stallion', 'tyler the creator', 'a$ap rocky',
+    'central cee', 'dave', 'stormzy', 'post malone', 'juice wrld', 'xxxtentacion'
+  ],
+  rock: [
+    'queen', 'foo fighters', 'arctic monkeys', 'linkin park', 'nirvana',
+    'red hot chili peppers', 'green day', 'blink-182', 'ac/dc', 'metallica',
+    'guns n roses', 'bon jovi', 'the killers', 'oasis', 'coldplay',
+    'muse', 'radiohead', 'system of a down', 'fall out boy', 'paramore',
+    'my chemical romance', 'the rolling stones', 'led zeppelin', 'pink floyd'
+  ],
+  '80s': [
+    'michael jackson', 'madonna', 'a-ha', 'whitney houston', 'prince',
+    'cyndi lauper', 'toto', 'journey', 'bon jovi', 'phil collins',
+    'depeche mode', 'duran duran', 'tears for fears', 'wham!', 'george michael',
+    'bryan adams', 'bruce springsteen', 'queen 80s', 'rick astley', 'eurythmics'
+  ],
+  '90s': [
+    'oasis', 'nirvana', 'backstreet boys', 'spice girls', 'britney spears',
+    'red hot chili peppers 90s', 'green day 90s', 'tlc', 'destinys child',
+    'dr dre', 'tupac', 'notorious big', 'will smith', 'robbie williams',
+    'ace of base', 'aqua', 'blink-182', 'the prodigy', 'blur', 'no doubt'
+  ],
+  '00s': [
+    'rihanna', 'outkast', 'coldplay', 'usher', '50 cent', 'eminem',
+    'kanye west', 'beyonce', 'justin timberlake', 'black eyed peas',
+    'akon', 'nelly', 'sean paul', 'avril lavigne', 'kelly clarkson',
+    'amy winehouse', 'the killers', 'gorillaz', 'linkin park', 'flo rida'
+  ],
+  '10s': [
+    'ed sheeran', 'avicii', 'calvin harris', 'billie eilish', 'drake',
+    'bruno mars', 'the weeknd', 'dua lipa', 'david guetta', 'martin garrix',
+    'kygo', 'the chainsmokers', 'twenty one pilots', 'imagine dragons',
+    'shawn mendes', 'sam smith', 'sia', 'lorde', 'halsey', 'post malone'
+  ]
 };
 
-const STORAGE_KEY = 'nfcmedia_songless_stats_v1';
+const STORAGE_KEY = 'nfcmedia_songless_stats_v2';
+
+// --- WEB AUDIO LYDEFFEKTER ---
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playSFX(type) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  const tone = (freq, start, duration, wave = 'sine', gainVal = 0.08, endFreq = null) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now + start);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + start + duration);
+    gain.gain.setValueAtTime(gainVal, now + start);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + start);
+    osc.stop(now + start + duration);
+  };
+
+  if (type === 'click') {
+    tone(520, 0, 0.05, 'triangle', 0.06, 320);
+  } else if (type === 'skip') {
+    tone(360, 0, 0.08, 'sine', 0.07, 240);
+  } else if (type === 'wrong') {
+    tone(220, 0, 0.14, 'sawtooth', 0.07, 150);
+    tone(160, 0.12, 0.18, 'sawtooth', 0.07, 110);
+  } else if (type === 'win') {
+    tone(523.25, 0, 0.12, 'triangle', 0.09);     // C5
+    tone(659.25, 0.1, 0.12, 'triangle', 0.09);   // E5
+    tone(783.99, 0.2, 0.14, 'triangle', 0.09);   // G5
+    tone(1046.5, 0.3, 0.35, 'triangle', 0.1);    // C6
+  } else if (type === 'lose') {
+    tone(300, 0, 0.16, 'triangle', 0.08, 260);
+    tone(250, 0.16, 0.16, 'triangle', 0.08, 200);
+    tone(180, 0.32, 0.3, 'triangle', 0.08, 120);
+  }
+}
 
 // --- STATE ---
 let stats = loadStats();
 let selectedMode = 'daily';
-let currentGameType = 'solo'; // 'solo' | '1v1'
+let currentGameType = 'solo';
 let roomCode = '';
 let roundNumber = 1;
 let sessionScore = 0;
 
 let currentSong = null;
 let songPool = [];
-let guessStep = 0; // 0..5
-let guessHistory = []; // 'skip' | 'wrong:...' | 'correct'
+let guessStep = 0;
+let guessHistory = [];
 let roundOver = false;
 let selectedTrackFromList = null;
 
 let clipTimeout = null;
 let progressInterval = null;
 let searchDebounce = null;
+let dailyTimerInterval = null;
 
 // --- DOM ELEMENTS ---
 const viewMenu = document.getElementById('view-menu');
@@ -58,6 +162,7 @@ const viewGame = document.getElementById('view-game');
 const playerNameInput = document.getElementById('player-name');
 const genreSelect = document.getElementById('genre-select');
 const filterSection = document.getElementById('filter-section');
+const btnPlaySolo = document.getElementById('btn-play-solo');
 const menuError = document.getElementById('menu-error');
 
 const audioPlayer = document.getElementById('audio-player');
@@ -93,24 +198,38 @@ function init() {
   }
   updateRankUI();
   bindEvents();
+  updateSoloButtonState();
+  dailyTimerInterval = setInterval(updateSoloButtonState, 1000);
 }
 
 function loadStats() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nfcmedia_songless_stats_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        playerName: parsed.playerName || '',
+        xp: parsed.xp || 0,
+        streak: parsed.streak || 0,
+        lastDailyDate: parsed.lastDailyDate || '',
+        playedIds: Array.isArray(parsed.playedIds) ? parsed.playedIds : []
+      };
+    }
   } catch (e) {}
   return {
     playerName: '',
     xp: 0,
     streak: 0,
     lastDailyDate: '',
-    dailyHistory: {}
+    playedIds: []
   };
 }
 
 function saveStats() {
   stats.playerName = playerNameInput.value.trim();
+  if (stats.playedIds.length > 150) {
+    stats.playedIds = stats.playedIds.slice(-150);
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
   } catch (e) {}
@@ -153,6 +272,31 @@ function getTodayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function getTimeUntilMidnight() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const diff = Math.max(0, midnight - now);
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function isDailyLocked() {
+  return stats.lastDailyDate === getTodayKey();
+}
+
+function updateSoloButtonState() {
+  if (selectedMode === 'daily' && isDailyLocked()) {
+    btnPlaySolo.disabled = true;
+    btnPlaySolo.textContent = `🔒 TAGET I DAG · ${getTimeUntilMidnight()}`;
+  } else {
+    btnPlaySolo.disabled = false;
+    btnPlaySolo.textContent = '▶ SPIL SOLO';
+  }
+}
+
 function seededRandom(seedStr) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < seedStr.length; i++) {
@@ -166,25 +310,27 @@ function seededRandom(seedStr) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
 // --- EVENTS ---
 function bindEvents() {
   document.querySelectorAll('.mode-tab').forEach(btn => {
     btn.addEventListener('click', () => {
+      playSFX('click');
       document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       selectedMode = btn.dataset.mode;
       filterSection.style.opacity = selectedMode === 'daily' ? '0.5' : '1';
       genreSelect.disabled = selectedMode === 'daily';
       menuError.textContent = '';
+      updateSoloButtonState();
     });
   });
 
-  // Start med Daily filter dimmed
   filterSection.style.opacity = '0.5';
   genreSelect.disabled = true;
 
-  document.getElementById('btn-play-solo').addEventListener('click', () => {
+  btnPlaySolo.addEventListener('click', () => {
+    if (selectedMode === 'daily' && isDailyLocked()) return;
+    playSFX('click');
     saveStats();
     currentGameType = 'solo';
     roomCode = '';
@@ -194,6 +340,7 @@ function bindEvents() {
   });
 
   document.getElementById('btn-create-room').addEventListener('click', () => {
+    playSFX('click');
     saveStats();
     currentGameType = '1v1';
     roomCode = generateRoomCode();
@@ -201,6 +348,7 @@ function bindEvents() {
   });
 
   document.getElementById('btn-join-room').addEventListener('click', () => {
+    playSFX('click');
     const code = document.getElementById('join-code-input').value.trim().toUpperCase();
     if (code.length < 4) {
       menuError.textContent = 'Indtast en gyldig rumkode.';
@@ -212,24 +360,36 @@ function bindEvents() {
     openLobby();
   });
 
-  document.getElementById('btn-lobby-back').addEventListener('click', showMenu);
-  document.getElementById('btn-game-back').addEventListener('click', showMenu);
+  document.getElementById('btn-lobby-back').addEventListener('click', () => {
+    playSFX('click');
+    showMenu();
+  });
+  document.getElementById('btn-game-back').addEventListener('click', () => {
+    playSFX('click');
+    showMenu();
+  });
 
   document.getElementById('btn-copy-code').addEventListener('click', () => {
+    playSFX('click');
     navigator.clipboard?.writeText(roomCode);
     document.getElementById('copy-feedback').textContent = 'Rumkode kopieret!';
   });
 
   document.getElementById('btn-start-1v1').addEventListener('click', () => {
+    playSFX('click');
     roundNumber = 1;
     sessionScore = 0;
     startGame();
   });
 
-  btnPlayClip.addEventListener('click', playCurrentClip);
+  btnPlayClip.addEventListener('click', () => {
+    playSFX('click');
+    playCurrentClip();
+  });
   btnSkip.addEventListener('click', handleSkip);
   btnSubmitGuess.addEventListener('click', handleGuess);
   btnNextRound.addEventListener('click', () => {
+    playSFX('click');
     if (selectedMode === 'daily') {
       showMenu();
       return;
@@ -239,11 +399,11 @@ function bindEvents() {
   });
 
   btnCopyShare.addEventListener('click', () => {
+    playSFX('click');
     navigator.clipboard?.writeText(sharePreview.textContent);
     shareFeedback.textContent = 'Resultat kopieret – send det til dine venner!';
   });
 
-  // Live Autocomplete via iTunes Search API
   songSearch.addEventListener('input', () => {
     selectedTrackFromList = null;
     btnSubmitGuess.disabled = true;
@@ -280,6 +440,7 @@ function showView(view) {
 
 function showMenu() {
   updateRankUI();
+  updateSoloButtonState();
   showView(viewMenu);
 }
 
@@ -302,28 +463,54 @@ async function startGame() {
 }
 
 async function buildSongPool() {
-  clipStatus.textContent = 'Henter sange...';
+  clipStatus.textContent = 'Henter et kæmpe udvalg af sange...';
   btnPlayClip.disabled = true;
 
   const filterKey = selectedMode === 'daily' ? 'all' : genreSelect.value;
-  const queries = GENRE_QUERIES[filterKey] || GENRE_QUERIES.all;
+  const allQueries = [...(GENRE_QUERIES[filterKey] || GENRE_QUERIES.all)];
   const rng = selectedMode === 'daily'
     ? seededRandom(getTodayKey())
     : (currentGameType === '1v1' ? seededRandom(roomCode) : Math.random);
 
-  const chosenQuery = queries[Math.floor(rng() * queries.length)];
+  for (let i = allQueries.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [allQueries[i], allQueries[j]] = [allQueries[j], allQueries[i]];
+  }
+  const pickedQueries = allQueries.slice(0, 5);
 
   try {
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(chosenQuery)}&entity=song&limit=25&country=DK`);
-    const data = await res.json();
-    const valid = (data.results || []).filter(t => t.previewUrl && t.trackName && t.artistName);
+    const responses = await Promise.all(
+      pickedQueries.map(q =>
+        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=15&country=DK`)
+          .then(r => r.json())
+          .catch(() => ({ results: [] }))
+      )
+    );
 
-    // Deterministisk shuffle for Daily og 1v1
-    for (let i = valid.length - 1; i > 0; i--) {
+    const seen = new Set();
+    const combined = [];
+    responses.forEach(data => {
+      (data.results || []).forEach(t => {
+        if (!t.previewUrl || !t.trackName || !t.artistName) return;
+        const key = `${t.trackName.toLowerCase()}|${t.artistName.toLowerCase()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        combined.push(t);
+      });
+    });
+
+    for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
-      [valid[i], valid[j]] = [valid[j], valid[i]];
+      [combined[i], combined[j]] = [combined[j], combined[i]];
     }
-    songPool = valid;
+
+    if (selectedMode === 'unlimited' && currentGameType === 'solo') {
+      const unplayed = combined.filter(t => !stats.playedIds.includes(t.trackId));
+      const played = combined.filter(t => stats.playedIds.includes(t.trackId));
+      songPool = [...unplayed, ...played];
+    } else {
+      songPool = combined;
+    }
   } catch (e) {
     clipStatus.textContent = 'Kunne ikke hente sange. Tjek din forbindelse.';
   }
@@ -346,6 +533,11 @@ function loadRound() {
   }
 
   currentSong = songPool[(roundNumber - 1) % songPool.length];
+  if (currentSong.trackId && !stats.playedIds.includes(currentSong.trackId)) {
+    stats.playedIds.push(currentSong.trackId);
+    saveStats();
+  }
+
   audioPlayer.src = currentSong.previewUrl;
   audioPlayer.load();
 
@@ -439,6 +631,7 @@ async function fetchAutocomplete(query) {
       item.className = 'auto-item';
       item.textContent = `${track.artistName} – ${track.trackName}`;
       item.addEventListener('click', () => {
+        playSFX('click');
         selectedTrackFromList = track;
         songSearch.value = `${track.artistName} – ${track.trackName}`;
         autocompleteList.classList.add('hidden');
@@ -452,6 +645,7 @@ async function fetchAutocomplete(query) {
 
 function handleSkip() {
   if (roundOver) return;
+  playSFX('skip');
   stopAudio();
   guessHistory.push('skip');
   if (guessStep >= MAX_GUESSES - 1) {
@@ -477,6 +671,7 @@ function handleGuess() {
     guessHistory.push('correct');
     finishRound(true);
   } else {
+    playSFX('wrong');
     guessHistory.push(`wrong:${selectedTrackFromList.artistName} – ${selectedTrackFromList.trackName}`);
     songSearch.value = '';
     selectedTrackFromList = null;
@@ -494,10 +689,10 @@ function handleGuess() {
 
 function finishRound(won) {
   roundOver = true;
+  playSFX(won ? 'win' : 'lose');
   renderGuesses();
   updateTimelineUI();
 
-  // Vis albumcover
   if (currentSong.artworkUrl100) {
     albumCover.src = currentSong.artworkUrl100.replace('100x100', '300x300');
     albumCover.classList.remove('hidden');
@@ -508,19 +703,23 @@ function finishRound(won) {
   roundResult.classList.remove('hidden');
 
   const xpEarned = won ? XP_REWARDS[guessStep] : 0;
+
+  if (selectedMode === 'daily') {
+    const today = getTodayKey();
+    if (won && stats.lastDailyDate !== today) {
+      stats.streak += 1;
+    } else if (!won && stats.lastDailyDate !== today) {
+      stats.streak = 0;
+    }
+    stats.lastDailyDate = today;
+  }
+
   if (won) {
     sessionScore += xpEarned;
     stats.xp += xpEarned;
-    if (selectedMode === 'daily') {
-      const today = getTodayKey();
-      if (stats.lastDailyDate !== today) {
-        stats.streak += 1;
-        stats.lastDailyDate = today;
-      }
-    }
-    saveStats();
     document.getElementById('hud-score').textContent = sessionScore;
   }
+  saveStats();
 
   resultTitle.textContent = won ? `🎉 RIGTIGT PÅ ${CLIP_DURATIONS[guessStep]}s!` : '😅 DESVÆRRE!';
   resultTitle.className = `result-title ${won ? 'win' : 'lose'}`;
@@ -544,4 +743,3 @@ function finishRound(won) {
 }
 
 init();
-
