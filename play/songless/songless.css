@@ -773,6 +773,12 @@
   color: #94a3b8;
 }
 
+.guess-slot.artist-match {
+  border-color: rgba(250, 204, 21, 0.6);
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+}
+
 .guess-slot.correct {
   border-color: rgba(74, 222, 128, 0.55);
   background: rgba(74, 222, 128, 0.16);
