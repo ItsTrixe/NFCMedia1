@@ -1,6 +1,6 @@
 /* =========================================
-   NFCMedia Play – Songless Logic
-   Kæmpe sangpulje + Web Audio SFX + Daily Lock
+   NFCMedia Play – Songless Logic v4
+   Frisk kunstner + Ingen Remixes + Rigtig Kunstner Hint
    ========================================= */
 
 const CLIP_DURATIONS = [0.1, 0.5, 1.5, 4, 10, 30];
@@ -16,71 +16,88 @@ const RANKS = [
   { name: 'Legende',  minXP: 2400, icon: '🔥' }
 ];
 
-// Stort, bredt udvalg af kunstnere & hits i alle kategorier
 const GENRE_QUERIES = {
   all: [
-    'top hits 2024', 'top hits 2023', 'billboard hot 100', 'global top 50',
     'the weeknd', 'dua lipa', 'bruno mars', 'taylor swift', 'ed sheeran',
     'drake', 'rihanna', 'coldplay', 'billie eilish', 'post malone',
     'harry styles', 'sabrina carpenter', 'olivia rodrigo', 'avicii',
-    'calvin harris', 'imagine dragons', 'lady gaga', 'justin bieber'
+    'calvin harris', 'imagine dragons', 'lady gaga', 'justin bieber',
+    'beyonce', 'katy perry', 'adele', 'sam smith', 'sia', 'shawn mendes',
+    'maroon 5', 'onerepublic', 'miley cyrus', 'ariana grande', 'doja cat',
+    'sza', 'chappell roan', 'tate mcrae', 'charli xcx', 'david guetta',
+    'kygo', 'martin garrix', 'queen', 'arctic monkeys', 'red hot chili peppers'
   ],
   dansk: [
     'gilli', 'tobias rahim', 'lukas graham', 'rasmus seebach', 'medina',
     'kidd', 'kesi', 'benny jamz', 'artigeardit', 'lamin', 'suspekt',
     'nik & jay', 'christopher', 'mø', 'andreas odbjerg', 'burhan g',
     'thomas helmig', 'kim larsen', 'tv-2', 'd-a-d', 'nephew',
-    'aphaca', 'blæst', 'mumle', 'annika', 'scarlet pleasure'
+    'aphaca', 'blæst', 'mumle', 'annika', 'scarlet pleasure',
+    'tessa', 'benjamin hav', 'junge', 'd1ma', 'karl william', 'sivas'
   ],
   pop: [
     'dua lipa', 'the weeknd', 'taylor swift', 'bruno mars', 'ariana grande',
     'harry styles', 'sabrina carpenter', 'olivia rodrigo', 'katy perry',
     'lady gaga', 'justin bieber', 'miley cyrus', 'shawn mendes',
     'charlie puth', 'doja cat', 'sza', 'adele', 'sam smith', 'sia',
-    'maroon 5', 'onerepublic', 'chappell roan', 'tate mcrae', 'charli xcx'
+    'maroon 5', 'onerepublic', 'chappell roan', 'tate mcrae', 'charli xcx',
+    'selena gomez', 'demi lovato', 'halsey', 'ellie goulding', 'khalid', 'lorde'
   ],
   hiphop: [
     'drake', 'kendrick lamar', 'travis scott', 'eminem', 'kanye west',
     'j cole', '21 savage', 'future', 'metro boomin', 'lil uzi vert',
     'playboi carti', '50 cent', 'snoop dogg', 'tupac', 'notorious big',
-    'jay-z', 'nas', 'lil wayne', 'nickioffset', 'nicki minaj',
-    'cardi b', 'megan thee stallion', 'tyler the creator', 'a$ap rocky',
-    'central cee', 'dave', 'stormzy', 'post malone', 'juice wrld', 'xxxtentacion'
+    'jay-z', 'nas', 'lil wayne', 'nicki minaj', 'cardi b',
+    'megan thee stallion', 'tyler the creator', 'a$ap rocky', 'central cee',
+    'dave', 'stormzy', 'post malone', 'juice wrld', 'xxxtentacion', 'gunna',
+    'lil baby', 'don toliver', 'rod wave', 'young thug', 'migos', 'pop smoke'
   ],
   rock: [
     'queen', 'foo fighters', 'arctic monkeys', 'linkin park', 'nirvana',
     'red hot chili peppers', 'green day', 'blink-182', 'ac/dc', 'metallica',
     'guns n roses', 'bon jovi', 'the killers', 'oasis', 'coldplay',
     'muse', 'radiohead', 'system of a down', 'fall out boy', 'paramore',
-    'my chemical romance', 'the rolling stones', 'led zeppelin', 'pink floyd'
+    'my chemical romance', 'the rolling stones', 'led zeppelin', 'pink floyd',
+    'pearl jam', 'kings of leon', 'u2', 'aerosmith', 'weezer', 'the strokes'
   ],
   '80s': [
     'michael jackson', 'madonna', 'a-ha', 'whitney houston', 'prince',
     'cyndi lauper', 'toto', 'journey', 'bon jovi', 'phil collins',
     'depeche mode', 'duran duran', 'tears for fears', 'wham!', 'george michael',
-    'bryan adams', 'bruce springsteen', 'queen 80s', 'rick astley', 'eurythmics'
+    'bryan adams', 'bruce springsteen', 'rick astley', 'eurythmics', 'blondie',
+    'billy joel', 'elton john', 'hall & oates', 'pet shop boys', 'new order'
   ],
   '90s': [
     'oasis', 'nirvana', 'backstreet boys', 'spice girls', 'britney spears',
-    'red hot chili peppers 90s', 'green day 90s', 'tlc', 'destinys child',
+    'red hot chili peppers', 'green day', 'tlc', 'destinys child',
     'dr dre', 'tupac', 'notorious big', 'will smith', 'robbie williams',
-    'ace of base', 'aqua', 'blink-182', 'the prodigy', 'blur', 'no doubt'
+    'ace of base', 'aqua', 'blink-182', 'the prodigy', 'blur', 'no doubt',
+    'celine dion', 'mariah carey', 'janet jackson', 'nsync', 'lauryn hill'
   ],
   '00s': [
     'rihanna', 'outkast', 'coldplay', 'usher', '50 cent', 'eminem',
     'kanye west', 'beyonce', 'justin timberlake', 'black eyed peas',
     'akon', 'nelly', 'sean paul', 'avril lavigne', 'kelly clarkson',
-    'amy winehouse', 'the killers', 'gorillaz', 'linkin park', 'flo rida'
+    'amy winehouse', 'the killers', 'gorillaz', 'linkin park', 'flo rida',
+    'chris brown', 'alicia keys', 't-pain', 'pitbull', 'shakira'
   ],
   '10s': [
     'ed sheeran', 'avicii', 'calvin harris', 'billie eilish', 'drake',
     'bruno mars', 'the weeknd', 'dua lipa', 'david guetta', 'martin garrix',
     'kygo', 'the chainsmokers', 'twenty one pilots', 'imagine dragons',
-    'shawn mendes', 'sam smith', 'sia', 'lorde', 'halsey', 'post malone'
+    'shawn mendes', 'sam smith', 'sia', 'lorde', 'halsey', 'post malone',
+    'zedd', 'major lazer', 'dj snake', 'alan walker', 'marshmello'
   ]
 };
 
-const STORAGE_KEY = 'nfcmedia_songless_stats_v2';
+const BANNED_TITLE_WORDS = [
+  'remix', 'instrumental', 'karaoke', 'live', 'acoustic',
+  'sped up', 'slowed', 'reverb', 'demo', 'commentary',
+  'tribute', 'cover', 'mix', 'edit', 'radio edit', 'extended',
+  'clean version', 'explicit', 'version', 'remaster'
+];
+
+const STORAGE_KEY = 'nfcmedia_songless_stats_v3';
 
 // --- WEB AUDIO LYDEFFEKTER ---
 let audioCtx = null;
@@ -100,7 +117,6 @@ function playSFX(type) {
   if (!ctx) return;
 
   const now = ctx.currentTime;
-
   const tone = (freq, start, duration, wave = 'sine', gainVal = 0.08, endFreq = null) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -119,14 +135,17 @@ function playSFX(type) {
     tone(520, 0, 0.05, 'triangle', 0.06, 320);
   } else if (type === 'skip') {
     tone(360, 0, 0.08, 'sine', 0.07, 240);
+  } else if (type === 'artist') {
+    tone(440, 0, 0.1, 'triangle', 0.08);
+    tone(587.33, 0.1, 0.16, 'triangle', 0.09);
   } else if (type === 'wrong') {
     tone(220, 0, 0.14, 'sawtooth', 0.07, 150);
     tone(160, 0.12, 0.18, 'sawtooth', 0.07, 110);
   } else if (type === 'win') {
-    tone(523.25, 0, 0.12, 'triangle', 0.09);     // C5
-    tone(659.25, 0.1, 0.12, 'triangle', 0.09);   // E5
-    tone(783.99, 0.2, 0.14, 'triangle', 0.09);   // G5
-    tone(1046.5, 0.3, 0.35, 'triangle', 0.1);    // C6
+    tone(523.25, 0, 0.12, 'triangle', 0.09);
+    tone(659.25, 0.1, 0.12, 'triangle', 0.09);
+    tone(783.99, 0.2, 0.14, 'triangle', 0.09);
+    tone(1046.5, 0.3, 0.35, 'triangle', 0.1);
   } else if (type === 'lose') {
     tone(300, 0, 0.16, 'triangle', 0.08, 260);
     tone(250, 0.16, 0.16, 'triangle', 0.08, 200);
@@ -143,7 +162,7 @@ let roundNumber = 1;
 let sessionScore = 0;
 
 let currentSong = null;
-let songPool = [];
+let recentArtists = [];
 let guessStep = 0;
 let guessHistory = [];
 let roundOver = false;
@@ -191,7 +210,6 @@ const btnCopyShare = document.getElementById('btn-copy-share');
 const btnNextRound = document.getElementById('btn-next-round');
 const shareFeedback = document.getElementById('share-feedback');
 
-// --- INIT ---
 function init() {
   if (stats.playerName) {
     playerNameInput.value = stats.playerName;
@@ -204,7 +222,10 @@ function init() {
 
 function loadStats() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nfcmedia_songless_stats_v1');
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem('nfcmedia_songless_stats_v2') ||
+      localStorage.getItem('nfcmedia_songless_stats_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
@@ -216,19 +237,13 @@ function loadStats() {
       };
     }
   } catch (e) {}
-  return {
-    playerName: '',
-    xp: 0,
-    streak: 0,
-    lastDailyDate: '',
-    playedIds: []
-  };
+  return { playerName: '', xp: 0, streak: 0, lastDailyDate: '', playedIds: [] };
 }
 
 function saveStats() {
   stats.playerName = playerNameInput.value.trim();
-  if (stats.playedIds.length > 150) {
-    stats.playedIds = stats.playedIds.slice(-150);
+  if (stats.playedIds.length > 200) {
+    stats.playedIds = stats.playedIds.slice(-200);
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
@@ -310,7 +325,6 @@ function seededRandom(seedStr) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// --- EVENTS ---
 function bindEvents() {
   document.querySelectorAll('.mode-tab').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -336,6 +350,7 @@ function bindEvents() {
     roomCode = '';
     roundNumber = 1;
     sessionScore = 0;
+    recentArtists = [];
     startGame();
   });
 
@@ -379,6 +394,7 @@ function bindEvents() {
     playSFX('click');
     roundNumber = 1;
     sessionScore = 0;
+    recentArtists = [];
     startGame();
   });
 
@@ -458,65 +474,63 @@ async function startGame() {
   const badge = document.getElementById('hud-mode-badge');
   badge.textContent = currentGameType === '1v1' ? `1v1 · ${roomCode}` : (selectedMode === 'daily' ? 'DAGLIG' : 'UNLIMITED');
 
-  await buildSongPool();
-  loadRound();
+  await loadRound();
 }
 
-async function buildSongPool() {
-  clipStatus.textContent = 'Henter et kæmpe udvalg af sange...';
-  btnPlayClip.disabled = true;
+function isCleanOriginalSong(track) {
+  if (!track.previewUrl || !track.trackName || !track.artistName) return false;
+  const titleLower = track.trackName.toLowerCase();
+  for (const word of BANNED_TITLE_WORDS) {
+    if (titleLower.includes(word)) return false;
+  }
+  return true;
+}
 
+function normalizeArtist(name) {
+  return (name || '').toLowerCase().split(/[,&]|feat\.|ft\.| x /)[0].trim();
+}
+
+async function fetchRandomSongForRound() {
   const filterKey = selectedMode === 'daily' ? 'all' : genreSelect.value;
   const allQueries = [...(GENRE_QUERIES[filterKey] || GENRE_QUERIES.all)];
+
   const rng = selectedMode === 'daily'
     ? seededRandom(getTodayKey())
-    : (currentGameType === '1v1' ? seededRandom(roomCode) : Math.random);
+    : (currentGameType === '1v1' ? seededRandom(`${roomCode}-${roundNumber}`) : Math.random);
 
-  for (let i = allQueries.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [allQueries[i], allQueries[j]] = [allQueries[j], allQueries[i]];
+  let available = allQueries.filter(q => !recentArtists.includes(q));
+  if (available.length === 0) {
+    recentArtists = [];
+    available = allQueries;
   }
-  const pickedQueries = allQueries.slice(0, 5);
 
-  try {
-    const responses = await Promise.all(
-      pickedQueries.map(q =>
-        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=15&country=DK`)
-          .then(r => r.json())
-          .catch(() => ({ results: [] }))
-      )
-    );
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const query = available[Math.floor(rng() * available.length)];
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=25&country=DK`);
+      const data = await res.json();
+      let tracks = (data.results || []).filter(isCleanOriginalSong);
+      if (!tracks.length) {
+        tracks = (data.results || []).filter(t => t.previewUrl && t.trackName && t.artistName);
+      }
+      if (!tracks.length) continue;
 
-    const seen = new Set();
-    const combined = [];
-    responses.forEach(data => {
-      (data.results || []).forEach(t => {
-        if (!t.previewUrl || !t.trackName || !t.artistName) return;
-        const key = `${t.trackName.toLowerCase()}|${t.artistName.toLowerCase()}`;
-        if (seen.has(key)) return;
-        seen.add(key);
-        combined.push(t);
-      });
-    });
+      let candidates = tracks;
+      if (selectedMode === 'unlimited' && currentGameType === 'solo') {
+        const unplayed = tracks.filter(t => !stats.playedIds.includes(t.trackId));
+        if (unplayed.length) candidates = unplayed;
+      }
 
-    for (let i = combined.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [combined[i], combined[j]] = [combined[j], combined[i]];
-    }
-
-    if (selectedMode === 'unlimited' && currentGameType === 'solo') {
-      const unplayed = combined.filter(t => !stats.playedIds.includes(t.trackId));
-      const played = combined.filter(t => stats.playedIds.includes(t.trackId));
-      songPool = [...unplayed, ...played];
-    } else {
-      songPool = combined;
-    }
-  } catch (e) {
-    clipStatus.textContent = 'Kunne ikke hente sange. Tjek din forbindelse.';
+      const chosen = candidates[Math.floor(rng() * candidates.length)];
+      recentArtists.push(query);
+      if (recentArtists.length > 10) recentArtists.shift();
+      return chosen;
+    } catch (e) {}
   }
+  return null;
 }
 
-function loadRound() {
+async function loadRound() {
   stopAudio();
   guessStep = 0;
   guessHistory = [];
@@ -527,20 +541,8 @@ function loadRound() {
     ? getTodayKey()
     : `Runde ${roundNumber}`;
 
-  if (!songPool.length) {
-    clipStatus.textContent = 'Ingen sange fundet.';
-    return;
-  }
-
-  currentSong = songPool[(roundNumber - 1) % songPool.length];
-  if (currentSong.trackId && !stats.playedIds.includes(currentSong.trackId)) {
-    stats.playedIds.push(currentSong.trackId);
-    saveStats();
-  }
-
-  audioPlayer.src = currentSong.previewUrl;
-  audioPlayer.load();
-
+  clipStatus.textContent = 'Henter en helt ny sang...';
+  btnPlayClip.disabled = true;
   albumCover.classList.add('hidden');
   vinylQuestion.classList.remove('hidden');
   guessInputArea.classList.remove('hidden');
@@ -548,10 +550,23 @@ function loadRound() {
   shareFeedback.textContent = '';
   songSearch.value = '';
   btnSubmitGuess.disabled = true;
-  btnPlayClip.disabled = false;
-
-  updateTimelineUI();
   renderGuesses();
+
+  currentSong = await fetchRandomSongForRound();
+  if (!currentSong) {
+    clipStatus.textContent = 'Kunne ikke hente sang. Tjek din forbindelse.';
+    return;
+  }
+
+  if (currentSong.trackId && !stats.playedIds.includes(currentSong.trackId)) {
+    stats.playedIds.push(currentSong.trackId);
+    saveStats();
+  }
+
+  audioPlayer.src = currentSong.previewUrl;
+  audioPlayer.load();
+  btnPlayClip.disabled = false;
+  updateTimelineUI();
 }
 
 function renderGuesses() {
@@ -563,6 +578,9 @@ function renderGuesses() {
     if (item === 'skip') {
       div.classList.add('skip');
       div.textContent = `↷ Sprunget over (${CLIP_DURATIONS[i]}s)`;
+    } else if (item && item.startsWith('artist:')) {
+      div.classList.add('artist-match');
+      div.textContent = `🟡 Rigtig kunstner! Forkert sang (${item.slice(7)})`;
     } else if (item && item.startsWith('wrong:')) {
       div.classList.add('wrong');
       div.textContent = `✕ ${item.slice(6)}`;
@@ -670,20 +688,31 @@ function handleGuess() {
   if (isCorrect) {
     guessHistory.push('correct');
     finishRound(true);
+    return;
+  }
+
+  const guessArtist = normalizeArtist(selectedTrackFromList.artistName);
+  const targetArtist = normalizeArtist(currentSong.artistName);
+  const isArtistMatch = guessArtist && targetArtist && (guessArtist === targetArtist || targetArtist.includes(guessArtist));
+
+  if (isArtistMatch) {
+    playSFX('artist');
+    guessHistory.push(`artist:${selectedTrackFromList.artistName} – ${selectedTrackFromList.trackName}`);
   } else {
     playSFX('wrong');
     guessHistory.push(`wrong:${selectedTrackFromList.artistName} – ${selectedTrackFromList.trackName}`);
-    songSearch.value = '';
-    selectedTrackFromList = null;
-    btnSubmitGuess.disabled = true;
+  }
 
-    if (guessStep >= MAX_GUESSES - 1) {
-      finishRound(false);
-    } else {
-      guessStep++;
-      renderGuesses();
-      updateTimelineUI();
-    }
+  songSearch.value = '';
+  selectedTrackFromList = null;
+  btnSubmitGuess.disabled = true;
+
+  if (guessStep >= MAX_GUESSES - 1) {
+    finishRound(false);
+  } else {
+    guessStep++;
+    renderGuesses();
+    updateTimelineUI();
   }
 }
 
@@ -727,7 +756,12 @@ function finishRound(won) {
   resultXpInfo.textContent = won ? `+${xpEarned} XP optjent!` : 'Ingen XP denne runde – prøv igen!';
 
   const { current } = getRankInfo(stats.xp);
-  const emojis = guessHistory.map(g => g === 'correct' ? '🟩' : (g === 'skip' ? '⬜' : '🟥')).join('');
+  const emojis = guessHistory.map(g => {
+    if (g === 'correct') return '🟩';
+    if (g === 'skip') return '⬜';
+    if (g.startsWith('artist:')) return '🟨';
+    return '🟥';
+  }).join('');
   const shareText = `NFCMedia Songless ${selectedMode === 'daily' ? getTodayKey() : ''}\n${emojis}\nRank: ${current.icon} ${current.name} (${stats.xp} XP)`;
 
   if (selectedMode === 'daily') {
